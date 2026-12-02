@@ -108,13 +108,13 @@ Read the book lessons 19.13 to 19.16 and field guide F4 linked in this step, and
 **3. Add pgvector and the passages.**
 
 ```text
-Write a migration that enables the vector extension and creates policy_documents and policy_passages (org_id, document_id, line, content, embedding vector(1024)) with the company in every key, and adds a description embedding column to products. Force row-level security on the new tables with USING and WITH CHECK policies, exactly like step 6. Apply it to every tenant database with the step 7 migration script.
+Write a migration that enables the vector extension and creates policy_documents and policy_passages (org_id, document_id, line, content, embedding vector(1024)) with the company in every key, and adds a description column to products (one plain sentence per sample product, written in the migration) and a description_embedding column for it. Force row-level security on the new tables with USING and WITH CHECK policies, exactly like step 6. Apply it to every tenant database with the step 7 migration script.
 ```
 
 **4. Embed the documents.**
 
 ```text
-Add the AI binding to the wrangler config and an embed() helper that calls @cf/baai/bge-m3 and fails loudly unless every vector has 1,024 numbers. Add a deterministic test embedder selected by an environment variable, so unit tests and CI need no network. Write short sales policies for two companies (discounts, returns, credit terms, as numbered rules, with a lower discount limit for one company), and an npm run embed script that splits them into one passage per rule, embeds them and loads them for each company. Explain why the question and the passages must use the same model.
+Add the AI binding to the wrangler config and an embed() helper that calls @cf/baai/bge-m3 and fails loudly unless every vector has 1,024 numbers. Add a deterministic test embedder selected by an environment variable, and turn remote bindings off in the test config (remoteBindings: false), so unit tests and CI need no network and no Cloudflare login. Write short sales policies for two companies (discounts, returns, credit terms, as numbered rules, with a lower discount limit for one company), and an npm run embed script that splits them into one passage per rule, embeds them and loads them for each company. The embed script runs on my machine and calls Workers AI with an API token: keep the token in a git-ignored file and name it something Wrangler doesn't read, such as WORKERS_AI_API_TOKEN, because Wrangler uses a CLOUDFLARE_API_TOKEN it finds for deploys too. Explain why the question and the passages must use the same model.
 ```
 
 **5. Search that cites or abstains.**

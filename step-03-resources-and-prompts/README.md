@@ -89,7 +89,7 @@ Read the build-mcp-server skill's resources-and-prompts reference and the MCP re
 **3. Publish notes as resources.**
 
 ```text
-Expose each note as a resource with a note://{id} resource template, list them with resources/list, return the note text from resources/read, and send a list-changed notification (through the handler's notify controls) when a note is created or deleted. Explain why the notification only reaches clients with an open subscriptions/listen stream on the same handler, and why that is fine for this step.
+Expose each note as a resource with a note://{id} resource template, list them with resources/list, return the note text from resources/read, and send a list-changed notification (through the handler's notify controls) when a note is created or deleted. Explain why the notification only reaches clients with an open subscriptions/listen stream on the same handler, and why that is fine for this step. Then show me how to watch the notification arrive with two curl commands against npm run dev: one that holds a subscriptions/listen stream open, and one that creates a note while it is open.
 ```
 
 **4. Add a prompt.**

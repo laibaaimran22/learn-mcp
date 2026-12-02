@@ -106,7 +106,7 @@ Add bulk_import_orders. It takes CSV text, checks the header and size limits, re
 **5. Consume it safely.**
 
 ```text
-Add the Worker's queue consumer. For each batch, validate the rows, read the company and user from the message's tenant envelope, check that the import belongs to that company, re-check in the database that the user who started it is still a member of that company with a role that may import orders (stop the import and mark it refused, with a reason, if not), insert valid orders through the step 7 tenant router (so row-level security applies), and record failed rows with a reason. Use the import ID and row number so a retried message never creates a duplicate order. Explain which errors should retry the message and which should not.
+Add the Worker's queue consumer. For each batch, validate the rows, read the company and user from the message's tenant envelope, check that the import belongs to that company, re-check in the database that the user who started it is still a member of that company with a role that may import orders (stop the import and mark it refused, with a reason, if not), insert valid orders through the step 7 tenant router (so row-level security applies), and record failed rows with a reason. Use the import ID and row number so a retried message never creates a duplicate order. Explain which errors should retry the message and which should not. Then add a consumer for the dead-letter queue that marks each of its messages' rows failed with a reason, so an import whose messages ran out of retries still finishes instead of waiting forever (a dead-letter queue with no consumer keeps messages for four days, then deletes them).
 ```
 
 **6. Report status.**

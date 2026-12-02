@@ -111,13 +111,13 @@ Expose the skill from the server using the Skills over MCP extension, and keep i
 **5. Add a per-company skill.**
 
 ```text
-Add a company-playbook skill that the server builds for the caller's company from its settings in Neon (sales targets, product terms and sign-off steps), using the step 7 tenant context and never a company ID from input. Add an admin-only update_company_playbook tool with tight length limits that stores those settings as plain data, and render them into the skill as quoted data under a clear heading, never as instructions to the model. Return per-company skill lists and contents with cacheScope private, and make the skill's version change whenever its settings change, so the client asks for approval again. Add tests that one company never sees another company's playbook through skills/list, skills/get or resources/read, and that a member can't call the admin tool.
+Add a company-playbook skill that the server builds for the caller's company from its settings in Neon (sales targets, product terms and sign-off steps), using the step 7 tenant context and never a company ID from input. Add an admin-only update_company_playbook tool with tight length limits that stores those settings as plain data, and render them into the skill as quoted data under a clear heading, never as instructions to the model. Return per-company skill lists and contents with cacheScope private, and make the skill's file digests change whenever its settings change (the extension has no version field), so the client sees new content and asks for approval again. Add tests that one company never sees another company's playbook through skills/list, skills/get or resources/read, and that a member can't call the admin tool.
 ```
 
 **6. Refine tools vs. skills.**
 
 ```text
-Review the tool descriptions and the skill together. Move procedural how-to guidance out of tool descriptions and into the skill, and keep tool descriptions about what each tool does.
+Review the tool descriptions and the skill together. Move procedures that span several tools into the skill. Keep in each tool description what the tool does and any rule that must hold on every call (limits, units, when to confirm), because a client that doesn't load the skill still sees the descriptions. Explain each move.
 ```
 
 **7. Test it.**

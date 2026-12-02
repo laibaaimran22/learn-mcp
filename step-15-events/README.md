@@ -95,7 +95,7 @@ Define two events, order.created and sales.threshold_reached, with small, action
 **4. Emit them.**
 
 ```text
-Emit order.created whenever create_order succeeds, and sales.threshold_reached when monthly sales cross a configurable threshold. Publish events through a queue like the one from step 12 so a slow client never blocks a tool call, and keep each user's subscriptions and threshold state in their UserState Durable Object from step 11. Carry the step 7 tenant envelope on every event, and deliver it only to subscribers in the same company.
+Emit order.created whenever create_order succeeds, and sales.threshold_reached when monthly sales cross a configurable threshold. Write each event to an outbox table in the same transaction as the change that caused it (the transactional outbox pattern), then publish from the outbox through a queue like the one from step 12, so a slow client never blocks a tool call, a failed send after the commit never loses an event, and a rolled-back order never sends one. Decide where subscriptions and threshold state live, and explain the trade-off in NOTES.md: per user in their UserState Durable Object from step 11 (simple, but a company-wide event such as sales.threshold_reached must then find every subscribed user), or one Durable Object per company named from the company ID (one place to fan out, but it holds every member's subscriptions). Carry the step 7 tenant envelope on every event, and deliver it only to subscribers in the same company. If you deliver by webhook, check each URL yourself (https only, a host that isn't a private or local address, and no redirects followed) rather than relying on the platform to block internal addresses.
 ```
 
 **5. Connect to tasks and widgets.**
