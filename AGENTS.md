@@ -105,9 +105,23 @@ Don't introduce another language, host, auth library or database without a maint
 - **The client: Stockroom.** Every step is framed as work for one fictional client, **Stockroom**, a startup that sells AI-native back-office software to small distributors and retailers (its customers are the tenants), with the learner as its FDE. Steps 1 to 20 build Stockroom's sales assistant, and the step 21 capstone builds its next product, Stockroom Inventory. Each step README has a one- or two-sentence `> 🏬 **Stockroom's ask:**` blockquote right after the summary paragraph, giving the business reason for the step. Keep it when editing a step, keep it a light touch (no extra sections), and keep it consistent with the root README's "Your client: Stockroom" section.
 - Keep the running example consistent: a notes server stored in Workers KV (steps 2 to 4, per-user from step 4) that grows into a sales-data server on Neon (step 5 onward) and ends in the generative UI dashboard (step 19). The step 21 capstone is a new product (Stockroom Inventory by default) built from a required core plus at least two extras the student justifies; keep its requirements table (with its Core or extra column) in sync when a step is added or removed. Never keep data in a Worker's memory between requests (book lesson 17.4).
 - Each step deploys as its own Worker named `learn-mcp-step-NN` (e.g. `learn-mcp-step-03`), so earlier steps stay live while they are graded.
-- **One Neon branch per step.** From step 5, each step uses its own Neon branch (`step-NN`), created from the previous step's branch by the copy prompt in steps 6 to 20, so a later migration never breaks an earlier step that is still being graded. The capstone (step 21) starts a new Neon project or branch.
-- Each step's first Claude Code prompt copies the previous step's code into the new folder, skipping the bootcamp's `README.md`, `NOTES.md`, `node_modules/`, `.wrangler/`, `dist/` and `.dev.vars`, and renames the Worker. Keep that prompt when editing a step.
+- **One Neon branch per step.** From step 5, each step uses its own Neon branch (`step-NN`), created from the previous step's branch when the step is copied (steps 6 to 20, see **Copying a step**), so a later migration never breaks an earlier step that is still being graded. The capstone (step 21) starts a new Neon project or branch.
+- Each step's first Claude Code prompt copies the previous step's code into the new folder by pointing to **Copying a step** below. Keep that prompt short and keep the rules in that one section, not in each step.
 - Prompts must never ask Claude to write or edit a step's `README.md`. Learner write-ups go in `NOTES.md` in the step folder.
+
+### Copying a step
+
+Steps 2 to 20 start by copying the previous step. When a learner asks for that, do all of this, and list the plan before creating anything:
+
+- Copy only source and config files. Skip the bootcamp's `README.md` (it must not change), `NOTES.md`, `node_modules/`, `.wrangler/`, `dist/` and `.dev.vars`.
+- Change the old step number to the new one everywhere it appears: the Worker name (`learn-mcp-step-NN`), `package.json`, the server name in the code, `BETTER_AUTH_URL`, and queue and Workflow names. The step then deploys beside the earlier ones, and none of its resources is shared with them (a queue has one consumer, so a shared queue name lets a later step take an earlier step's messages).
+- Give the step its own resources, never the previous step's:
+  - Steps 3 and 4: a new KV namespace for the notes (`learn-mcp-step-NN-notes`).
+  - From step 5: a new D1 sign-in database (`learn-mcp-step-NN-auth`) with the auth migrations applied, and a fresh `.dev.vars` from `.dev.vars.example` with a newly generated `BETTER_AUTH_SECRET`. If the account already has the free plan's 10 D1 databases, stop and show the options in `docs/costs-and-cleanup.md`.
+  - From step 6: a Neon branch `step-NN` from the previous step's branch, with any new migrations applied. Step 6 points a temporary `DATABASE_URL` secret at it until the server moves to Hyperdrive, then deletes that secret.
+  - From step 7: a new Hyperdrive config (query caching off) for the new branch and for each dedicated company's database. The Worker reaches Neon only through Hyperdrive and holds no connection string; only the migration scripts use the owner's connection string, from a git-ignored file.
+- Set `compatibility_date` to today's date in UTC.
+- Run `npm install`, then confirm the typecheck and tests pass.
 
 ## Multi-tenancy
 

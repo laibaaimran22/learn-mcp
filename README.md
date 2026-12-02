@@ -112,7 +112,7 @@ These choices form one stack, which we call **the Agent Factory Stack**: **TypeS
 
 - **TypeScript everywhere.** Most of the work is harness engineering, the software that puts a model to work, not model engineering, so the default language is TypeScript from the widget to the database, with Zod checking every piece of data that comes in. Python stays the language of training models, which this bootcamp doesn't do ([why](docs/why-typescript-and-workers.md#most-of-the-work-is-harness-engineering)).
 - **Serverless-first.** Your server is a Cloudflare Worker that runs per request, and Neon runs Postgres the same way. There is no machine to size or keep running.
-- **Inexpensive to start.** Cloudflare's free plan needs no credit card, every step fits Cloudflare's and Neon's free plans, and the user's AI client pays for the model, so you can build and demo for a client before you pay for hosting (see [Costs and cleanup](docs/costs-and-cleanup.md)).
+- **Inexpensive to start.** Cloudflare's free plan needs no credit card, every step fits Cloudflare's and Neon's free plans (with cleanup between steps), and the user's AI client pays for the model, so you can build and demo for a client before you pay for hosting (see [Costs and cleanup](docs/costs-and-cleanup.md)).
 - **Scales on demand.** The same code serves ten users or ten thousand. The database is the part you plan for, in steps 6 and 7.
 - **No servers to manage.** No virtual machines, patching or load balancers: `wrangler deploy` publishes your app, and Cloudflare and Neon run the infrastructure.
 
@@ -146,7 +146,7 @@ Read **[The Agent Factory Stack](docs/agent-factory-stack.md)** for how an MCP a
 
 - **Claude:** Claude Code in Claude Desktop needs a paid Claude plan (Pro or higher).
 - **ChatGPT:** adding a custom MCP server depends on your ChatGPT plan and, on a work account, your workspace's policies. Check [OpenAI's page](https://developers.openai.com/api/docs/guides/custom-mcp-server) before you start.
-- **Cloudflare and Neon:** every step fits the free plans. Neon's Free plan allows 10 branches per project and the bootcamp uses one per step from step 5, so delete a step's branch once it is graded. The **[Costs and cleanup](docs/costs-and-cleanup.md)** guide lists every service, what could cost money and what you may delete after grading.
+- **Cloudflare and Neon:** every step fits the free plans. Neon's Free plan allows 10 branches per project and Cloudflare's allows 10 D1 databases per account, and the bootcamp uses a branch per step from step 5 and a D1 database per step from step 4, so delete (or export, then delete) a step's branch and database once it is graded. The **[Costs and cleanup](docs/costs-and-cleanup.md)** guide lists every service, what could cost money and what you may delete after grading.
 - **Workers AI:** step 8's embeddings fit the daily free allowance for small documents.
 - **Anthropic API:** from step 17, the automated eval script calls the Claude API, which costs a little per run.
 - **Stripe:** test mode (step 20) is free.
