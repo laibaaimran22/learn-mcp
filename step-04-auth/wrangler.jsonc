@@ -1,0 +1,28 @@
+{
+	"name": "learn-mcp-step-04",
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-04.laiba-imran.workers.dev"
+	},
+	"main": "src/index.ts",
+	"version_metadata": {
+		"binding": "VERSION_METADATA"
+	},
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"compatibility_date": "2026-11-28",
+	"kv_namespaces": [
+		{
+			"binding": "NOTES",
+			"id": "82b60bb9296d44138cc3576924740c8a"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-auth",
+			"database_id": "cc64729f-1e79-4175-86e3-04ae2d14d518",
+			"migrations_dir": "migrations"
+		}
+	]
+}
