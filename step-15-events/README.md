@@ -107,7 +107,7 @@ Show how an event can lead the model to start a report task or show a widget, an
 **6. Test it.**
 
 ```text
-Add list_recent_events as the fallback, and tests that one company never receives another company's events and that a duplicate delivery is ignored. Then deploy and give me a way to trigger each event and confirm the client received it, using the MCP Inspector where a client doesn't support Events yet.
+Add list_recent_events as the fallback, and tests that one company never receives another company's events and that a duplicate delivery is ignored. Then deploy and give me a way to trigger each event and confirm it arrived.
 ```
 
 ## Testing targets

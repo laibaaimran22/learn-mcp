@@ -143,7 +143,7 @@ Create tests/tenancy/ with two companies, one shared-tier and one dedicated, and
 **8. Deploy and test.**
 
 ```text
-Deploy, then give me prompts to try in Claude and ChatGPT as two users in different companies: list orders, change settings as a member (refused) and as an admin, reconnect as a different company, and ask for another company's order by ID (refused). Show me how to confirm which database each company's queries reached.
+Deploy, then give me prompts to try in Claude and ChatGPT as two users in different companies: list orders, change settings as a member (refused) and as an admin, reconnect as a different company, and ask for another company's order by ID (refused). Include a user in two companies who picks each in turn on the deployed server, because a company picker that works locally can loop once deployed. Show me how to confirm which database each company's queries reached.
 ```
 
 ## Testing targets

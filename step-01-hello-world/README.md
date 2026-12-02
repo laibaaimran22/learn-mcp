@@ -48,7 +48,7 @@ Everything else in this bootcamp builds on a server that is reachable over the i
 - Define your first tools, each with a name, description and typed input schema
 - Run the server locally and inspect it with the MCP Inspector
 - Deploy it to Cloudflare and get a public `/mcp` URL
-- Add the server as a custom connector in claude.ai and Claude Desktop, then in ChatGPT as a custom MCP server, and call the tool from a chat
+- Add the server once as a custom connector on your Claude account (it then works in claude.ai, Claude Desktop and the mobile apps), then in ChatGPT as a custom MCP server, and call the tool from a chat
 
 ## What you will build
 
@@ -122,8 +122,10 @@ Walk me through logging in to Wrangler and deploying this Worker. After deployin
 
 **7. Connect from Claude and ChatGPT. This part happens in their settings, not in Claude Code.**
 
+In Claude you add the server once, under **Customize → Connectors**, and it then works in claude.ai, Claude Desktop and the mobile apps. Every step has a new URL, so you add one connector per step: the Free plan allows only one custom connector, so remove the previous step's first; on a paid plan, turn on only the step you are testing in each chat so the model doesn't call an older server's tools ([Anthropic: custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)).
+
 ```text
-Give me step-by-step instructions to add this server as a custom connector in claude.ai, Claude Desktop and ChatGPT (as a custom MCP server), and a test prompt for each that should make the model call `greet`.
+Give me step-by-step instructions to add this server as a custom connector on my Claude account (once, under Customize → Connectors) and in ChatGPT (as a custom MCP server), and a test prompt for each that should make the model call `greet`. Check the steps against Anthropic's and OpenAI's current docs, because both menus change.
 ```
 
 **8. Review, then commit in GitHub Desktop.**

@@ -116,7 +116,7 @@ Add a TaskStatus widget that shows progress and then the finished report.
 **6. Test it.**
 
 ```text
-Add tests that a task ID from another company is refused and that cancelling a task terminates its Workflow run. Then deploy and give me a test plan for starting, watching, cancelling and retrieving a report in each client, using the MCP Inspector where a client doesn't support Tasks yet.
+Add tests that a task ID from another company is refused and that cancelling a task terminates its Workflow run. Then deploy and give me a test plan for starting, watching, cancelling and retrieving a report in each client.
 ```
 
 ## Testing targets

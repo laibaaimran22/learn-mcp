@@ -51,6 +51,7 @@ We refactor the step 1 server into a small "notes" toolset (`list_notes`, `get_n
 ## Key concepts
 
 - **Descriptions are prompts**: The model reads them to decide what to call.
+- **Names are search keys**: Some clients, claude.ai among them, load a connector's tools on demand: they search the tools for words from the user's request and show the model only the matches. A tool whose name and first words don't use the user's words may never be picked, so name tools the way your users talk (`show_sales_dashboard`, not `show_dashboard`).
 - **Schemas are guardrails**: Constrain inputs so invalid calls fail early and clearly.
 - **Structured output**: Machine-readable results the model and the UI can both use.
 - **Annotations**: Hints about side effects that hosts use for confirmation prompts.
@@ -117,7 +118,7 @@ Create a deliberately badly designed version of one tool in a separate file (vag
 **7. Deploy and test tool selection.**
 
 ```text
-Deploy, then give me five realistic prompts to try in Claude and ChatGPT that check the model picks the right notes tool each time.
+Deploy, then give me five realistic prompts to try in Claude and ChatGPT that check the model picks the right notes tool each time. Word them the way a user would, without naming any tool, and if a tool is never picked, tell me which words in its name or the start of its description to change.
 ```
 
 ## Testing targets
