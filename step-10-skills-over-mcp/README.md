@@ -105,7 +105,7 @@ Create a monthly-sales-review skill. It should guide the model to pull the right
 **4. Serve it.**
 
 ```text
-Expose the skill from the server using the Skills over MCP extension, and keep it in a versioned folder next to the tools it uses.
+Expose the skill from the server using the Skills over MCP extension, and keep it in a versioned folder next to the tools it uses. MCP SDK v2 already ships the extension as @modelcontextprotocol/server/ext/skills, so use it rather than writing the skills/list and skills/get handlers yourself, and explain what it does for us and what we still decide (which skills each caller may see, and the cache scope).
 ```
 
 **5. Add a per-company skill.**

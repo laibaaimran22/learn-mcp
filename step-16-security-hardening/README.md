@@ -102,13 +102,13 @@ Read the MCP security best practices and the authorization security consideratio
 **3. Harden tokens and permissions.**
 
 ```text
-Make sure every request's token is checked for issuer, audience (this server only) and expiry, and that no user token is ever passed on to another service. Add scopes per tool, and return clear 401 and 403 responses.
+Make sure every request's token is checked for issuer, audience (this server only) and expiry, and that no user token is ever passed on to another service. Add scopes per tool, and return clear 401 and 403 responses. MCP SDK v2 ships requireScopes for the per-tool check; use it if it fits, and explain to me what it checks and what it leaves to us (the role check in the database).
 ```
 
 **4. Confirm destructive actions with elicitation.**
 
 ```text
-Read the MCP elicitation and multi round-trip request docs linked in this step. For every destructive or irreversible tool (for example cancelling an order, deleting a note, or an import that replaces data), return input_required with a form-mode elicitation that says exactly what will happen and asks the user to type the order number, or the word the tool names, to confirm. Seal requestState with an HMAC key kept as a Wrangler secret, bind it to the company, user, tool name, arguments and a short expiry, and refuse a retry whose state is missing, changed, expired or from another user. Never ask for passwords, tokens or payment details in a form. For clients that don't support elicitation, fall back to two calls: the first returns a summary and a sealed confirmation token, and the second must send it back. Add tests for each refusal, including a confirmation replayed by a user from another company.
+Read the MCP elicitation and multi round-trip request docs linked in this step. For every destructive or irreversible tool (for example cancelling an order, deleting a note, or an import that replaces data), return input_required with a form-mode elicitation that says exactly what will happen and asks the user to type the order number, or the word the tool names, to confirm. Seal requestState with an HMAC key kept as a Wrangler secret, bind it to the company, user, tool name, arguments and a short expiry (MCP SDK v2's createRequestStateCodec does the sealing, expiry and constant-time check; use it, and show me exactly what our bind function puts in, because the codec only binds what we give it), and refuse a retry whose state is missing, changed, expired or from another user. Never ask for passwords, tokens or payment details in a form. For clients that don't support elicitation, fall back to two calls: the first returns a summary and a sealed confirmation token, and the second must send it back. Add tests for each refusal, including a confirmation replayed by a user from another company.
 ```
 
 **5. Validate input and handle output safely.**

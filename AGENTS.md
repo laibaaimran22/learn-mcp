@@ -34,13 +34,13 @@ The Skills over MCP, Tasks and Events extensions stay in the roadmap even where 
 | Area | Choice |
 | --- | --- |
 | Language | TypeScript (strict mode), the default language everywhere: the work is harness engineering, not model engineering (`docs/why-typescript-and-workers.md`). Don't add Python code to a step |
-| TypeScript tooling | TypeScript 7 for type-checking only (`noEmit`), while Wrangler bundles the code with esbuild. Types come from `wrangler types` (a `typecheck` script runs `wrangler types && tsc`), with `@types/node` installed and the tsconfig using `moduleResolution: "bundler"` and `isolatedModules`. Each step sets `compatibility_date` to the day it is created, and adds no `nodejs_compat` flag, because Node.js compatibility is on by default from 2026-08-04 |
+| TypeScript tooling | TypeScript 7 for type-checking only (`noEmit`), while Wrangler bundles the code with esbuild. Types come from `wrangler types` (a `typecheck` script runs `wrangler types && tsc`), with `@types/node` installed and the tsconfig using `moduleResolution: "bundler"` and `isolatedModules`. Each step sets `compatibility_date` to the day it is created, in UTC (a local date ahead of UTC is rejected), and adds no `nodejs_compat` flag, because Node.js compatibility is on by default from 2026-08-04 |
 | Schemas and validation | Zod 4: one schema for every tool input, output and structured result, giving the TypeScript type, the runtime check and the JSON Schema. No second validation library |
 | Development | Claude in a Claude project (threads) on the learner's local clone; the Code tab of Claude Desktop as a fallback |
 | Git and GitHub | GitHub Desktop for the learner's own Git work (clone, diff, commit, tag, push, sync). Claude may read git status and diffs, but never commits or pushes |
 | Hosting | Cloudflare Workers (deployed with Wrangler) |
 | MCP transport | Streamable HTTP at `/mcp` |
-| MCP server | Cloudflare's stateless `createMcpHandler` (`agents/mcp/server`) with MCP SDK v2, created once at module level. Never the deprecated `McpAgent` class |
+| MCP server | Cloudflare's stateless `createMcpHandler` (`agents/mcp/server`) with MCP SDK v2 (the `@modelcontextprotocol/server` package, at the version your `agents` release lists as a peer dependency; never `@modelcontextprotocol/sdk`, which is v1), created once at module level. Never the deprecated `McpAgent` class |
 | Search by meaning | pgvector on Neon in the same tables and under the same row-level security, `bge-m3` embeddings on Workers AI (`@cf/baai/bge-m3`, 1,024 dimensions) via the `AI` binding, from step 8 on. No separate vector database |
 | Tenancy | Shared tables with row-level security by default, dedicated Neon databases for an enterprise tier, one tenant context per request (step 7) |
 | Auth | Better Auth (OAuth), from step 4 on, with the organization plugin for companies (tenants) and roles. Chosen because it supports single sign-on through its open-source `@better-auth/sso` plugin (OIDC and SAML), which enterprise clients expect |
@@ -51,6 +51,7 @@ The Skills over MCP, Tasks and Events extensions stay in the roadmap even where 
 | Per-user state | Cloudflare Durable Objects, from step 11 on |
 | Background work | Cloudflare Queues, from step 12 on |
 | Durable jobs | Cloudflare Workflows, from step 13 on (also the engine behind MCP Tasks in step 14) |
+| Tests | Vitest with Cloudflare's Vitest plugin (`@cloudflare/vitest-plugin`; the old name `@cloudflare/vitest-pool-workers` no longer gets updates), so tests run in the Workers runtime |
 | Evals | An automated eval script through the Claude API's MCP connector, from step 17 on, plus a manual pass in each client |
 | Payments | Stripe in test mode, step 20 |
 
@@ -159,7 +160,7 @@ If a step's `package.json` defines different scripts, follow that file. When you
 ## Coding conventions
 
 - TypeScript in strict mode, ES modules, `async`/`await`. No `any` without a comment explaining why.
-- Validate every tool input with a Zod 4 schema, and keep input schemas tight: required fields, enums, length limits.
+- Validate every tool input with a Zod 4 schema, and keep input schemas tight: required fields, enums, length limits. Wrap every input and output schema in `z.object(...)`: SDK v2 deprecates passing a bare shape such as `{ name: z.string() }`.
 - Treat tool names, descriptions and schemas as prompts. They are written for the model, so make them clear and specific.
 - Return structured content alongside a short text summary.
 - Set tool annotations correctly (`readOnlyHint`, `destructiveHint`, etc.).
@@ -189,7 +190,7 @@ If a step's `package.json` defines different scripts, follow that file. When you
 - `build-mcp-app`: MCP Apps widgets, iframe sandbox and payload budgeting.
 - `build-mcpb`: packaging local servers as bundles. This bootcamp mostly builds remote servers, so it is rarely needed.
 
-Use these skills when building steps. **Don't edit the vendored files.** Note that the vendored `build-mcp-server` Cloudflare reference (`references/deploy-cloudflare-workers.md`, last verified upstream 2026-03) still shows the deprecated `McpAgent` class. This bootcamp uses `createMcpHandler` instead, and the step prompts say so explicitly; keep them that way until upstream catches up. To update them, follow `.claude/skills/README.md`.
+Use these skills when building steps. **Don't edit the vendored files.** Note that the vendored `build-mcp-server` Cloudflare reference (`references/deploy-cloudflare-workers.md`, last verified upstream 2026-03) still shows the deprecated `McpAgent` class. This bootcamp uses `createMcpHandler` instead, and the step prompts say so explicitly; keep them that way until upstream catches up. The skills also show SDK v1 and features the 2026-07-28 spec removed or deprecated (`initialize`, Sampling). **Where a skill and a step prompt disagree, follow the step** (the root README tells learners the same). To update them, follow `.claude/skills/README.md`.
 
 ## Writing step READMEs
 

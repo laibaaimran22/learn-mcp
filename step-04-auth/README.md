@@ -23,8 +23,8 @@ This bootcamp is the hands-on companion to [The AI Agent Factory](https://agentf
 - [MCP: Client registration](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration). How Claude and ChatGPT register with your auth server. Client ID Metadata Documents are now the preferred way; Dynamic Client Registration is deprecated in this spec version but still allowed for older clients.
 - [MCP: Authorization extensions](https://modelcontextprotocol.io/extensions/auth/overview). What the official extensions add on top of the core spec: client credentials for machines, and Enterprise-Managed Authorization for companies.
 - [MCP: Enterprise-Managed Authorization](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization). How a company's identity provider (such as Okta) authorizes your server once for all its staff.
-- [Better Auth: MCP plugin](https://better-auth.com/docs/plugins/mcp). Better Auth's support for MCP servers.
-- [Better Auth: OAuth provider plugin](https://better-auth.com/docs/plugins/oauth-provider). Turning Better Auth into the OAuth server clients sign in to.
+- [Better Auth: MCP plugin](https://better-auth.com/docs/plugins/mcp). Better Auth's support for MCP servers, now in its own packages: `@better-auth/mcp` (the `mcp()` plugin, which is itself the OAuth server), `@better-auth/cimd` (Client ID Metadata Documents) and the `jwt()` plugin from `better-auth/plugins`. Older guides import an MCP plugin from `better-auth/plugins`, which no longer exists.
+- [Better Auth: OAuth provider plugin](https://better-auth.com/docs/plugins/oauth-provider). Background only: `mcp()` is built on this plugin, so read it to understand the options, but don't add `oauthProvider()` as a second plugin.
 - [Better Auth: SSO plugin](https://better-auth.com/docs/plugins/sso). Signing people in with their company's identity provider over OIDC or SAML.
 - [Better Auth: organization plugin](https://better-auth.com/docs/plugins/organization). Companies, members and roles, so every user belongs to a tenant.
 - [Cloudflare D1: Wrangler commands](https://developers.cloudflare.com/workers/wrangler/commands/d1/). Creating the auth database and running migrations.
@@ -108,14 +108,16 @@ Read the build-mcp-server skill's auth reference. Then plan how to add OAuth to 
 **3. Create the D1 database.**
 
 ```text
-Tell me the Wrangler commands to create a D1 database for auth, then add the binding to the wrangler config and generate Better Auth's schema migrations for D1.
+Tell me the Wrangler commands to create a D1 database for auth, then add the binding to the wrangler config. Don't generate Better Auth's schema yet: it depends on the plugins we choose in the next prompt.
 ```
 
 **4. Configure Better Auth.**
 
 ```text
-Set up Better Auth in the Worker with the D1 database, and enable what an MCP server needs to act as an OAuth-protected resource, including the discovery metadata clients look for. Add the organization plugin so every user belongs to a company with a role (member or admin), and create a personal company on a user's first sign-in. Explain each config option you set. For client registration, support Client ID Metadata Documents if Better Auth does, keep Dynamic Client Registration only as the fallback the spec still allows, and tell me which one Claude and ChatGPT use when they connect.
+Set up Better Auth in the Worker with the D1 database, and enable what an MCP server needs to act as an OAuth-protected resource, including the discovery metadata clients look for. Add the organization plugin so every user belongs to a company with a role (member or admin), and create a personal company on a user's first sign-in. Explain each config option you set. Use Better Auth's MCP packages: mcp() from @better-auth/mcp (it is the OAuth server, so don't add oauthProvider() as well), cimd() from @better-auth/cimd for Client ID Metadata Documents, and the jwt() plugin. Keep Dynamic Client Registration only as the fallback the spec still allows, and tell me which one Claude and ChatGPT use when they connect. Once the plugins are set, generate the schema migrations for D1 with Better Auth's CLI, which is now the auth package (npx auth generate; the old @better-auth/cli package is deprecated), and apply them.
 ```
+
+> **If the Worker stops at startup with `ZodLazy is not a constructor`:** the bundle has ended up with two copies of Zod (one imported as `zod`, one as `zod/v4`). Ask Claude to alias `zod/v4` to `zod` in the wrangler config, or to build with Cloudflare's Vite plugin (`@cloudflare/vite-plugin`), and to explain which it chose and why.
 
 **5. Protect the MCP endpoint.**
 

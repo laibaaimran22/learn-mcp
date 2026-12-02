@@ -98,7 +98,7 @@ List what this server needs tested: each tool, resource, prompt, widget, Durable
 **3. Add unit and integration tests.**
 
 ```text
-Set up Vitest with Cloudflare's Workers integration so tests run in the Workers runtime with our bindings. Write unit tests for the core logic and integration tests that call the server over MCP as two test users, including tests that prove one user can't see the other's data.
+Set up Vitest with Cloudflare's Vitest plugin so tests run in the Workers runtime with our bindings. Write unit tests for the core logic and integration tests that call the server over MCP as two test users, including tests that prove one user can't see the other's data.
 ```
 
 **4. Build the eval set.**
