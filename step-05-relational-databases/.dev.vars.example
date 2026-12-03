@@ -1,0 +1,2 @@
+BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret-for-local-development
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
