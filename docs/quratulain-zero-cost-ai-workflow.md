@@ -1,8 +1,8 @@
 # The Quratulain Zero-Cost AI Workflow
 
-*How to do this bootcamp's work with AI for $0 of new spending. Based on the workflow of **Quratulain Bilal**, the first learner to complete [The CCDV-F Bootcamp Part I](https://github.com/panaversity/learn-mcp). This guide is shared by all four Panaversity programs; only the note below and its last section, [In this bootcamp](#in-this-bootcamp), are different in each.*
+*How to do this bootcamp's work with AI for $0 of new spending. Based on the workflow of **Quratulain Bilal**, the first learner to complete this bootcamp.*
 
-Quratulain was the first learner to finish The CCDV-F Bootcamp Part I, and she paid for nothing new to do it. She used a free AI coding agent with free models, the free plans of every service the bootcamp uses, checks that don't depend on the model, and careful work by hand wherever a paid plan would automate a step. We call her route **the Quratulain Zero-Cost AI Workflow**. It works in any Panaversity program, because it is a way of working, not a set of tools.
+Quratulain was the first learner to finish this bootcamp, and she paid for nothing new to do it. She used a free AI coding agent with free models, the free plans of every service the bootcamp uses, checks that don't depend on the model, and careful work by hand wherever a paid plan would automate a step. We call her route **the Quratulain Zero-Cost AI Workflow**.
 
 > [!NOTE]
 > **How this fits this bootcamp.** The bootcamp is written for Claude Code in a Claude project, and that is still the standard route (see [What it costs](../README.md#what-it-costs)). This workflow is for learners who can't pay for a Claude plan yet, and it is the route Quratulain proved here. The step prompts are plain English, so you can give them to a free agent as they are, and every rule in [How we work](../README.md#how-we-work-local-first-human-in-the-loop) still applies. For the wider choice of free and low-cost AI tools, read [Affordable Agentic AI Development](affordable-agentic-ai.md).
@@ -10,26 +10,15 @@ Quratulain was the first learner to finish The CCDV-F Bootcamp Part I, and she p
 > [!TIP]
 > **Start here.** Five things, then read the rest when you need it:
 >
-> 1. Find your program in the table below, and see what, if anything, it costs.
-> 2. Get your free AI ready: [In this bootcamp](#in-this-bootcamp) says which one.
+> 1. Read [What zero cost means here](#what-zero-cost-means-here): what is free in this bootcamp, and what isn't.
+> 2. Get your free AI ready: [In this bootcamp](#in-this-bootcamp) says how.
 > 3. Copy the [`NOTES.md` template](#how-to-use-notesmd) into your step's folder, and write your plan before you ask the AI for anything.
 > 4. After every change, run a check that doesn't depend on the AI, and paste the exact failure back.
 > 5. Write down anything you did by hand or skipped, then commit the work yourself in GitHub Desktop.
 
-## Zero cost: the four programs at a glance
-
-"Zero-cost" means $0 of new spending in all four programs while you build. In Part II and the academy, the product you build calls an AI model itself, so while you build you point it at a free AI API. Paid model use is an optional upgrade in Part II, and becomes necessary in the academy only once real customers arrive. Find your program here first.
-
-| Program | AI tool on the zero-cost route | Minimum new spending | How the work is checked | What you can't do for free |
-| --- | --- | --- | --- | --- |
-| Put AI Workers to Work (CCAO-F) | The free plans of Claude and ChatGPT, in ordinary chats | $0 | Copperleaf's files and your pass-or-fail checks | Scheduled, triggered and connected work run only *simulated*, and are graded that way |
-| The CCDV-F Bootcamp Part I | OpenCode's free models, or Codex on ChatGPT's free plan | $0 | Typecheck, tests, the MCP Inspector and the cross-tenant suite | The automatic test of which tool the AI picks, which runs through the paid Claude API, and real payments |
-| The CCDV-F Bootcamp Part II | OpenCode's free models, or Codex on ChatGPT's free plan | $0, with the worker running on a free AI API; a few dollars if you run it on Claude | Tests, the worker's budget and audit records, and sets of test questions | Claude-only services (Claude Managed Agents) without Claude credit, and real payments |
-| The AI-Native Founders Academy | Codex on ChatGPT's free plan | $0 while you build, using a free AI API; real costs once you have customers | Tests, your knowledge record and a qualified expert | Live customers, live payments and messaging at scale |
-
 ## Contents
 
-- [Zero cost: the four programs at a glance](#zero-cost-the-four-programs-at-a-glance)
+- [What zero cost means here](#what-zero-cost-means-here)
 - [Words you need](#words-you-need)
 - [The idea in one line](#the-idea-in-one-line)
 - [The six habits](#the-six-habits)
@@ -43,18 +32,24 @@ Quratulain was the first learner to finish The CCDV-F Bootcamp Part I, and she p
 - [Checklist for each step](#checklist-for-each-step)
 - [In this bootcamp](#in-this-bootcamp)
 
+## What zero cost means here
+
+- **What you spend:** $0 of new spending.
+- **What you build with:** OpenCode's free models or Codex on ChatGPT's free plan to write the code; the free plans of Cloudflare, Neon and GitHub to run and store it; the free plans of claude.ai and ChatGPT to test it.
+- **How the work is checked:** the typecheck, the tests, the MCP Inspector and the tests that prove one company can't see another's data.
+- **What you can't do for free:** the automatic tool-choice test in step 17, which runs through the paid Claude API (you type the same test requests by hand instead), and real payments (Stripe stays in test mode).
+
 ## Words you need
 
 - **AI agent:** an AI that works on the files in your folder, not just in a chat: it reads, edits and runs commands. OpenCode, Codex and Claude Code are agents.
 - **Free model and usage limit:** an AI model you can use at no cost, up to a limit per hour or day. When you hit the limit, it slows down or stops until it resets.
 - **`NOTES.md`:** the notes file in each step's folder: your plan, problems and results, and the AI's memory of the step ([how to use it](#how-to-use-notesmd)).
-- **Check:** anything that proves the work is right without asking the AI: a test, the typecheck, the MCP Inspector, or the source file a figure came from.
-- **Typecheck and tests:** in code, the typecheck finds code that uses a library the wrong way; tests run the code and confirm it does what it should.
+- **Check:** anything that proves the work is right without asking the AI: a test, the typecheck, the MCP Inspector, or the response your server really returned.
+- **Typecheck and tests:** the typecheck finds code that uses a library the wrong way; tests run the code and confirm it does what it should.
 - **MCP Inspector:** a free tool that calls your MCP server directly and shows exactly what it returns.
 - **Diff:** the list of lines a change added or removed. GitHub Desktop shows it before you commit.
 - **Commit and push:** saving a checked change in Git, then sending it to your fork on GitHub. You do these yourself, never the AI.
 - **API credits:** prepaid money that a program spends each time it calls an AI model directly.
-- **Simulated:** done by hand to show how it would work, because the free plan can't run it for real. Always labelled as simulated.
 
 ## The idea in one line
 
@@ -62,8 +57,7 @@ Quratulain was the first learner to finish The CCDV-F Bootcamp Part I, and she p
 
 Free AI models make more mistakes than paid ones, and they often say "done, it works" when it doesn't. So the AI's own report is never your proof. Your proof is a check that doesn't depend on the AI:
 
-- **In code:** the typecheck and the tests, and for an MCP server the MCP Inspector, which shows what the server really returns. (The typecheck catches code that uses a tool or library the wrong way; only the tests and the Inspector show the code actually works.)
-- **In knowledge work:** the source files. Every figure the AI gives you must match the row it came from.
+- **The typecheck and the tests,** and the MCP Inspector, which shows what your server really returns. (The typecheck catches code that uses a tool or library the wrong way; only the tests and the Inspector show the code actually works.)
 
 When a check fails, don't tell the AI "it's broken, fix it". Paste the exact error, or the exact wrong figure and the right one, and ask it to fix that. Working this way, Quratulain's free tools cost her more hours but not lower quality, because every step still had to pass its checks before she submitted it. Keep the same checks and you can do the same.
 
@@ -82,7 +76,7 @@ Each habit is one thing you do, with an example.
 
 ## The free tools
 
-This is everything Quratulain used in Part I, a developer bootcamp, with what a paid route would use instead. If your program doesn't have you write code, you need only the chat apps and GitHub rows. The free allowances are as she found them in December 2026; check the live numbers before you rely on them.
+This is everything Quratulain used in this bootcamp, with what a paid route would use instead. The free allowances are as she found them in December 2026; check the live numbers before you rely on them.
 
 | What it's for | What a paid route would use | What she used | Cost |
 | --- | --- | --- | --- |
@@ -102,7 +96,7 @@ This is everything Quratulain used in Part I, a developer bootcamp, with what a 
 | Payments | Stripe with real money | Stripe test mode only, with fake cards (`sk_test_` keys) | $0 |
 | Spotting errors in the live server (monitoring) | Sentry or Datadog | Cloudflare's own logs, included in the free plan | $0 |
 
-Your bootcamp may use only some of these: [In this bootcamp](#in-this-bootcamp) says which, and what isn't free. Check early that your free chat plans let you do what the bootcamp needs (for example, adding a custom connector), not on the day you need it.
+Check early that your free chat plans let you add a custom connector, not on the day you need it.
 
 ### Check before you rely on it
 
@@ -110,14 +104,14 @@ Her numbers are history: they are what she found in December 2026. Free models i
 
 | Service | What she had (December 2026) | Where to check today | If it's gone or too small |
 | --- | --- | --- | --- |
-| Free coding models | MiMo, Nemotron, Big Pickle in OpenCode | [OpenCode models](https://opencode.ai/docs/models/) and [OpenCode Zen](https://opencode.ai/docs/zen/) | Another free model, Codex on ChatGPT's free plan, or a low-cost API (your program's costs guide) |
+| Free coding models | MiMo, Nemotron, Big Pickle in OpenCode | [OpenCode models](https://opencode.ai/docs/models/) and [OpenCode Zen](https://opencode.ai/docs/zen/) | Another free model, Codex on ChatGPT's free plan, or a low-cost option from [Affordable Agentic AI Development](affordable-agentic-ai.md) |
 | Codex on ChatGPT's free plan | Included, with usage limits | [Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) | OpenCode with a free model |
 | Custom connectors on free chat plans | Worked in claude.ai and ChatGPT | [Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) and [ChatGPT custom MCP servers](https://developers.openai.com/api/docs/guides/custom-mcp-server) | Test in the client you can use and in the MCP Inspector, and say so in `NOTES.md` |
 | Cloudflare Workers and its services | 100,000 requests a day | [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) | Delete graded steps' resources; test locally |
 | Workers AI | 10,000 neurons a day | [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) | The test embedder for repeated runs |
 | Neon | 0.5 GB per project | [Neon pricing](https://neon.com/pricing) | Smaller seed data; delete graded branches |
 | GitHub Actions | Free on a public fork | [GitHub Actions billing](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions) | Run the same checks locally before each commit |
-| Stripe | Test mode | [Stripe testing](https://docs.stripe.com/testing) | Always test mode in a bootcamp |
+| Stripe | Test mode | [Stripe testing](https://docs.stripe.com/testing) | Always test mode while you learn |
 
 Write the date you checked, and anything that changed, in your Step 00 `NOTES.md`.
 
@@ -148,7 +142,7 @@ How to use them:
 
 - **Match the model to the job.** A fast model for routine edits, a model that thinks things through for design and security, and the step's checks for both.
 - **Switch, don't wait.** When a model starts returning errors or slows down mid-step, switch to another free model in the same session instead of waiting or paying. `NOTES.md` gives the new model the context in one read.
-- **Expect out-of-date advice.** Free models often suggest older ways of doing things that no longer work (in Part I, an old `McpAgent` class and features the MCP standard has removed). Keep the official docs open. In code, the typecheck catches most of these, because it checks your code against the versions you actually installed.
+- **Expect out-of-date advice.** Free models often suggest older ways of doing things that no longer work (in this bootcamp, an old `McpAgent` class and features the MCP standard has removed). Keep the official docs open. In code, the typecheck catches most of these, because it checks your code against the versions you actually installed.
 - **Trust nothing because it looks right.** Every change goes through the step's checks, and every change to sign-in, security or one company's data also gets your own read.
 
 ## Set up your free AI agent safely
@@ -166,7 +160,7 @@ This applies whichever free agent you use.
 
 Read the step's `README.md` and the lessons it links. Ask the AI for a plan, not the work: what it will make, what it will touch and how you will check it. Write the agreed plan into `NOTES.md`.
 
-A plan prompt Quratulain used in Part I:
+A plan prompt Quratulain used in this bootcamp:
 
 ```text
 Read the step-06 README and NOTES.md. Before writing code, explain how row-level security should work here: who sets app.tenant_id, why the connector role must not have BYPASSRLS, and why Hyperdrive query caching must be off. Give me the migration and helper design as a plan, no code yet.
@@ -176,17 +170,15 @@ Read the step-06 README and NOTES.md. Before writing code, explain how row-level
 
 One change at a time, with a check after each. When a check fails, paste the exact evidence back. Read every change that touches security, money, people's data or another company's data before you accept it, and ask the AI to explain a file before it edits one of these.
 
-An error prompt Quratulain used in Part I:
+An error prompt Quratulain used in this bootcamp:
 
 ```text
 npm test fails with: AssertionError: expected 'member' to be 'admin' in test/server.spec.ts:88, after enabling the organization plugin. The signed-in user's role claim comes back empty. Here is the exact output: [...]. Do not change the test. Fix the auth registration so the organization role claim is populated.
 ```
 
-If your work isn't code, the same shape works: name the check that failed, give the evidence, and say what must not change.
-
 ### 3. Check
 
-Run every check the step asks for, and check the result outside the model: the tests, the source data, the app itself. In Part I, the MCP Inspector did the hard work more than once: a free model said a tool "worked" while the client silently rejected it, and the same call in the Inspector showed the real error. That raw response, not the model's summary, became the next instruction.
+Run every check the step asks for, and check the result outside the model: the tests, the source data, the app itself. In this bootcamp, the MCP Inspector did the hard work more than once: a free model said a tool "worked" while the client silently rejected it, and the same call in the Inspector showed the real error. That raw response, not the model's summary, became the next instruction.
 
 ### 4. Improve, check and commit
 
@@ -200,7 +192,7 @@ These are steps 4 and 5 of the [Panaversity AI Method](panaversity-ai-method.md)
 
 ## What free costs you
 
-**What the free plans could not do.** These are the hard limits Quratulain hit in Part I:
+**What the free plans could not do.** These are the hard limits Quratulain hit in this bootcamp:
 
 1. **No automatic tool-choice test.** The script that sends the 30 test requests through the Claude API needs paid credits, so it never ran. She typed the 30 requests by hand instead. A test by hand doesn't run itself after every change, so she typed them all again whenever she changed how a tool was described.
 2. **The Workers AI daily allowance.** Search by meaning (step 8) uses Workers AI, which is free only up to a daily limit, so she couldn't rebuild her search data many times in one day. For the automatic tests on GitHub she used a stand-in that costs nothing, and saved the free allowance for real runs.
@@ -221,13 +213,13 @@ These are steps 4 and 5 of the [Panaversity AI Method](panaversity-ai-method.md)
 7. **Rebuilding context in each new session** from `NOTES.md` and the README, so `NOTES.md` had to be kept perfect.
 8. **More hours per step.** Her rough estimate, from her own work rather than a benchmark: 30 to 40% more iterations on the hard steps.
 
-**What free did not cost her: correctness.** In her bootcamp, every step still passed its typecheck, tests, cross-tenant checks and manual client tests before she tagged it. The bar was the same; only the time to reach it was longer. That is her experience, not a promise: a beginner who skips the checks will get weaker work from a free model than from a paid one.
+**What free did not cost her: correctness.** Every step still passed its typecheck, tests, cross-tenant checks and manual client tests before she tagged it. The bar was the same; only the time to reach it was longer. That is her experience, not a promise: a beginner who skips the checks will get weaker work from a free model than from a paid one.
 
 **When to pay.** If a deadline is tight, one month of a paid coding agent would likely save a week. For a bootcamp with flexible deadlines, free was the right call for her. Panaversity does not provide AI subscriptions: you choose, buy and manage your own.
 
 ## Quratulain's results
 
-What she achieved in The CCDV-F Bootcamp Part I with this workflow, in December 2026:
+What she achieved in this bootcamp with this workflow, in December 2026:
 
 - **The first learner to complete the bootcamp**, with $0 of new spending on AI subscriptions, hosting, databases, domains or API credits (she already had free claude.ai and ChatGPT accounts).
 - **About 84 automated tests** passing by steps 17 to 20, plus the tests that prove one company can't see another's data and the security tests.
@@ -235,7 +227,6 @@ What she achieved in The CCDV-F Bootcamp Part I with this workflow, in December 
 - **Search by meaning (step 8):** 12 of 12 test questions answered from the right document.
 - **Usage limits (step 20):** 20 calls at the same moment could not get past a limit of 10.
 - **Every step deployed** on Cloudflare's free plan.
-
 
 ## How to use `NOTES.md`
 
