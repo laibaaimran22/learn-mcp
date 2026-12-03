@@ -4,9 +4,8 @@ import {
   BUSINESS_QUESTIONS,
   answerBusinessQuestion,
   compareDesigns,
-  type BusinessQuestion,
 } from "./business-queries";
-import { createDatabase, type DatabaseClient, type DatabaseRow } from "./database";
+import { createDatabase } from "./database";
 import { forTenant, type TenantDatabase } from "./tenant";
 import {
   CUSTOMER_BY_ID_SQL,
@@ -130,15 +129,13 @@ function decodeCursor(cursor: string): OrderCursor {
 
   const separator = decoded.indexOf("|");
   const orderDate = separator === -1 ? "" : decoded.slice(0, separator);
-  const orderId = separator === -1 ? "" : decoded.slice(separator + 1);
-  // An order id may contain a pipe; only the first one separates the fields,
-  // so rebuild anything after it.
-  const fullOrderId = decoded.slice(separator + 1);
-  if (!isIsoDate(orderDate) || fullOrderId.length === 0 || fullOrderId.length > 200) {
+  // Only the first pipe separates the fields, so an order id may contain one.
+  const orderId = decoded.slice(separator + 1);
+  if (!isIsoDate(orderDate) || orderId.length === 0 || orderId.length > 200) {
     throw new ToolFailure("INVALID_CURSOR", "The cursor is not valid. Omit it to start from the first page.");
   }
 
-  return { orderDate, orderId: orderId.length > 0 ? fullOrderId : orderId };
+  return { orderDate, orderId };
 }
 
 const SUMMARY_SQL: Record<"month" | "product" | "customer", string> = {
@@ -204,7 +201,7 @@ export function registerBusinessTools(
 
       try {
         const rows = await forTenant(database, organizationId, (client) =>
-          answerBusinessQuestion(client as DatabaseClient, question as BusinessQuestion, organizationId),
+          answerBusinessQuestion(client, question, organizationId),
         );
         return toolResult({ rows });
       } catch (error) {
@@ -235,7 +232,7 @@ export function registerBusinessTools(
 
       try {
         const comparison = await forTenant(database, organizationId, (client) =>
-          compareDesigns(client as DatabaseClient, question as BusinessQuestion, organizationId),
+          compareDesigns(client, question, organizationId),
         );
         return toolResult(comparison);
       } catch (error) {

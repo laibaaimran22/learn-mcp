@@ -8,6 +8,5 @@ CONNECTOR_DB_PASSWORD=
 # Written by `npm run db:connector-urls`
 CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=
 PRODUCTION_CONNECTOR_DATABASE_URL=
-
 # Demo sign-in account used for the manual Claude/ChatGPT connector check
 DEMO_ACCOUNT_PASSWORD=
