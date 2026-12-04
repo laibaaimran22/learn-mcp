@@ -1,3 +1,5 @@
+https://learn-mcp-step-07.laiba-imran.workers.dev/mcp
+
 # NOTES.md — Step 07 Multi-Tenant MCP Server
 
 ## Live Step 07 MCP Endpoint
@@ -287,10 +289,14 @@ landed in the enterprise branch instead of the shared one.
 
 ### Client limitations
 
-- Both connector sessions are Company A's, because signing in as Company B in a
-  client needs that account's password typed into the browser. The cross-tenant
-  side is therefore shown as A being refused Company B's data, and as the
-  server-side evidence above; B's own client view is not in the screenshots.
+- Company A's client view is in `claude.png` and `chatgpt.png` (one company,
+  USD/1/0, and `remove_member` for a Company B email returning `MEMBER_NOT_FOUND`).
+  Company B's own client view is now captured too, in `claude-2.png` and
+  `chatgpt-2.png`: one company (`Demo Company B`), settings `EUR / April /
+  25000`, and `remove_member` for `demo@stockroom.test` returning
+  `MEMBER_NOT_FOUND`. Both views were obtained by removing the connector and
+  re-adding it under the other account (Claude's free plan allows one custom
+  connector at a time).
 - Claude cached the previous `remove_member` schema (it asked for `userId` once,
   got a validation error that named `email`, and retried correctly). Reconnecting
   the connector refreshes the tool list.
