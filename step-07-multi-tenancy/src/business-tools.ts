@@ -1,0 +1,1016 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import {
+  BUSINESS_QUESTIONS,
+  answerBusinessQuestion,
+  compareDesigns,
+} from "./business-queries";
+import { createDatabase } from "./database";
+import {
+  forTenant,
+  resolveTenantFromAuthorization,
+  tenantKeyForOrganization,
+  type TenantContext,
+  type TenantDatabase,
+  type TenantTier,
+} from "./tenant";
+import { auth } from "./auth";
+import { env } from "cloudflare:workers";
+import {
+  CUSTOMER_BY_ID_SQL,
+  INSERT_ORDER_ITEM_SQL,
+  INSERT_ORDER_SQL,
+  LIST_ORDERS_SQL,
+  PRODUCTS_BY_IDS_SQL,
+  SCHEMA_COLUMNS_SQL,
+  SCHEMA_KEYS_SQL,
+  SELECT_COMPANY_SETTINGS_SQL,
+  SUMMARY_BY_CUSTOMER_SQL,
+  SUMMARY_BY_MONTH_SQL,
+  SUMMARY_BY_PRODUCT_SQL,
+  UPSERT_COMPANY_SETTINGS_SQL,
+} from "./sql";
+
+const TABLES = [
+  ["staging", "flat_sales"],
+  ["staging", "flat_sales_1nf"],
+  ["normalization_2nf", "orders_2nf"],
+  ["normalization_2nf", "products_2nf"],
+  ["normalization_2nf", "order_items_2nf"],
+  ["public", "customers"],
+  ["public", "categories"],
+  ["public", "products"],
+  ["public", "orders"],
+  ["public", "order_items"],
+] as const;
+
+const rowSchema = z.record(z.string(), z.unknown());
+const rowsSchema = z.array(rowSchema);
+const questionSchema = z.enum(BUSINESS_QUESTIONS);
+const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use an ISO date, YYYY-MM-DD.");
+
+export interface BusinessAuthorization {
+  organizationId: string;
+  userId?: string;
+  /** Verified from the membership row during authorization, never from a tool argument. */
+  role?: string;
+  /** Verified tenant tier; selects the shared or the enterprise database binding. */
+  tier?: TenantTier;
+}
+
+type AuthorizationResolver = (context: unknown) => BusinessAuthorization;
+
+/** A failure we chose to report to the model, never a raw database error. */
+class ToolFailure extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Resolves the verified tenant context (company, user, role, tier) for a tool
+ * call. Everything tenant-related is read from the authorization the server
+ * built from the access token and a fresh membership lookup.
+ */
+function requireTenant(
+  context: unknown,
+  getAuthorizationContext: AuthorizationResolver,
+): TenantContext {
+  try {
+    return resolveTenantFromAuthorization(getAuthorizationContext(context));
+  } catch (error) {
+    throw new ToolFailure(
+      "TENANT_CONTEXT_MISSING",
+      "The authenticated company context is missing.",
+    );
+  }
+}
+
+function requireOrganization(
+  context: unknown,
+  getAuthorizationContext: AuthorizationResolver,
+): string {
+  return requireTenant(context, getAuthorizationContext).orgId;
+}
+
+/**
+ * The same resolution as `requireTenant`, but reported as a tool error instead
+ * of an exception, so a request without a verified company gets a stable code
+ * back to the model rather than a protocol failure.
+ */
+function tenantOrError(
+  context: unknown,
+  getAuthorizationContext: AuthorizationResolver,
+): { tenant: TenantContext; error: null } | { tenant: null; error: ReturnType<typeof toolError> } {
+  try {
+    return { tenant: requireTenant(context, getAuthorizationContext), error: null };
+  } catch {
+    return {
+      tenant: null,
+      error: toolError("TENANT_CONTEXT_MISSING", "The authenticated company context is missing."),
+    };
+  }
+}
+
+function toolResult(payload: object) {
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }],
+    // The typed payload is the structured result; MCP reads it as a JSON object.
+    structuredContent: payload as Record<string, unknown>,
+  };
+}
+
+/** Stable code plus a fixed message: never a row, a key or a SQL fragment. */
+function toolError(code: string, message: string) {
+  return {
+    isError: true,
+    content: [{ type: "text" as const, text: JSON.stringify({ error: code, message }, null, 2) }],
+    structuredContent: { error: code, message },
+  };
+}
+
+function failureResult(error: unknown, fallbackCode: string, fallbackMessage: string) {
+  if (error instanceof ToolFailure) return toolError(error.code, error.message);
+  console.error({ event: "tool_failed", code: fallbackCode });
+  return toolError(fallbackCode, fallbackMessage);
+}
+
+function isIsoDate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function toIsoDate(value: unknown): string {
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (isIsoDate(value)) return value;
+  return String(value).slice(0, 10);
+}
+
+function toBase64Url(value: string): string {
+  return btoa(value).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(value: string): string {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
+  return atob(padded);
+}
+
+interface OrderCursor {
+  orderDate: string;
+  orderId: string;
+}
+
+function encodeCursor(orderDate: string, orderId: string): string {
+  return toBase64Url(`${orderDate}|${orderId}`);
+}
+
+function decodeCursor(cursor: string): OrderCursor {
+  let decoded: string;
+  try {
+    decoded = fromBase64Url(cursor);
+  } catch {
+    throw new ToolFailure("INVALID_CURSOR", "The cursor is not valid. Omit it to start from the first page.");
+  }
+
+  const separator = decoded.indexOf("|");
+  const orderDate = separator === -1 ? "" : decoded.slice(0, separator);
+  // Only the first pipe separates the fields, so an order id may contain one.
+  const orderId = decoded.slice(separator + 1);
+  if (!isIsoDate(orderDate) || orderId.length === 0 || orderId.length > 200) {
+    throw new ToolFailure("INVALID_CURSOR", "The cursor is not valid. Omit it to start from the first page.");
+  }
+
+  return { orderDate, orderId };
+}
+
+const SUMMARY_SQL: Record<"month" | "product" | "customer", string> = {
+  month: SUMMARY_BY_MONTH_SQL,
+  product: SUMMARY_BY_PRODUCT_SQL,
+  customer: SUMMARY_BY_CUSTOMER_SQL,
+};
+
+/** A tenant-scoped cache for company settings; Workers KV in production. */
+export interface SettingsCache {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+
+export interface CompanyMembership {
+  id: string;
+  name: string;
+  role: string;
+}
+
+/** The signed-in user's own memberships, read from the Better Auth tables. */
+export interface CompanyDirectory {
+  listForUser(userId: string): Promise<CompanyMembership[]>;
+}
+
+/**
+ * Company membership writes.
+ *
+ * These run inside the tenant context that authorization already verified, so
+ * the company is never taken from a tool argument. The rows themselves are
+ * written through Better Auth's database adapter, the same adapter the
+ * organization plugin uses, which keeps the tables and field mapping in one
+ * place instead of hand-written SQL.
+ *
+ * They cannot call `auth.api.createInvitation` / `auth.api.removeMember`
+ * directly: those endpoints authorize against a Better Auth *session cookie*,
+ * and an MCP call only carries an OAuth access token. The tool has already
+ * checked the caller's admin role from the verified membership row, and the
+ * invitee accepts on the signed-in `/accept-invitation` page, which does have a
+ * session.
+ */
+export interface OrganizationMemberships {
+  invite(input: {
+    email: string;
+    organizationId: string;
+    /** The verified caller, recorded as the invitation's inviter. */
+    inviterId: string;
+  }): Promise<{ invitationId: string }>;
+  /**
+   * Removes the member with this email, but only from `organizationId`.
+   * Emails are scoped to the one company: the same address in another company
+   * is untouched, and a non-member is `MEMBER_NOT_FOUND`.
+   */
+  remove(input: {
+    email: string;
+    organizationId: string;
+    /** The verified caller, so an admin cannot remove themselves. */
+    callerId: string;
+  }): Promise<{ removedUserId: string }>;
+}
+
+/** Test seams; production uses the Cloudflare and Better Auth implementations. */
+export interface CompanyToolOverrides {
+  settings?: SettingsCache;
+  directory?: CompanyDirectory;
+  memberships?: OrganizationMemberships;
+}
+
+export interface CompanySettings {
+  currency: string;
+  fiscalYearStart: number;
+  salesThreshold: number;
+}
+
+const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
+  currency: "USD",
+  fiscalYearStart: 1,
+  salesThreshold: 0,
+};
+
+const SETTINGS_KEY_SUFFIX = "settings";
+
+/** The cached copy expires on its own; Neon remains the source of truth. */
+const SETTINGS_CACHE_TTL_SECONDS = 300;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseCachedSettings(value: string | null): CompanySettings | null {
+  if (!value) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    // A corrupt entry is ignored and replaced from Neon.
+    return null;
+  }
+  if (!isRecord(parsed)) return null;
+
+  return {
+    currency: typeof parsed.currency === "string" ? parsed.currency : DEFAULT_COMPANY_SETTINGS.currency,
+    fiscalYearStart:
+      typeof parsed.fiscalYearStart === "number"
+        ? parsed.fiscalYearStart
+        : DEFAULT_COMPANY_SETTINGS.fiscalYearStart,
+    salesThreshold:
+      typeof parsed.salesThreshold === "number"
+        ? parsed.salesThreshold
+        : DEFAULT_COMPANY_SETTINGS.salesThreshold,
+  };
+}
+
+function settingsFromRow(row: Record<string, unknown> | undefined): CompanySettings {
+  if (!row) return { ...DEFAULT_COMPANY_SETTINGS };
+
+  const fiscalYearStart = Number(row.fiscal_year_start ?? DEFAULT_COMPANY_SETTINGS.fiscalYearStart);
+  const salesThreshold = Number(row.sales_threshold ?? DEFAULT_COMPANY_SETTINGS.salesThreshold);
+
+  return {
+    currency: typeof row.currency === "string" ? row.currency : DEFAULT_COMPANY_SETTINGS.currency,
+    fiscalYearStart: Number.isFinite(fiscalYearStart)
+      ? fiscalYearStart
+      : DEFAULT_COMPANY_SETTINGS.fiscalYearStart,
+    salesThreshold: Number.isFinite(salesThreshold)
+      ? salesThreshold
+      : DEFAULT_COMPANY_SETTINGS.salesThreshold,
+  };
+}
+
+function kvSettingsCache(): SettingsCache {
+  return {
+    async get(key) {
+      return (await env.SETTINGS.get(key)) ?? null;
+    },
+    async put(key, value) {
+      await env.SETTINGS.put(key, value, { expirationTtl: SETTINGS_CACHE_TTL_SECONDS });
+    },
+    async remove(key) {
+      await env.SETTINGS.delete(key);
+    },
+  };
+}
+
+function d1CompanyDirectory(): CompanyDirectory {
+  return {
+    async listForUser(userId) {
+      const membership = await env.DB.prepare(
+        `SELECT organization.id AS id, organization.name AS name, member.role AS role
+         FROM member
+         INNER JOIN organization ON organization.id = member.organizationId
+         WHERE member.userId = ?
+         ORDER BY organization.name, organization.id`,
+      )
+        .bind(userId)
+        .all<CompanyMembership>();
+
+      return membership.results ?? [];
+    },
+  };
+}
+
+// Seven days, the same lifetime Better Auth's organization plugin uses.
+const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** 32 hex characters, the id shape the auth tables already use. */
+function newAuthId(): string {
+  return crypto.randomUUID().replace(/-/g, "");
+}
+
+async function authAdapter() {
+  const context = await auth.$context;
+  return context.adapter;
+}
+
+function betterAuthMemberships(): OrganizationMemberships {
+  return {
+    async invite({ email, organizationId, inviterId }) {
+      const adapter = await authAdapter();
+
+      const existingUser = await adapter.findOne<{ id: string }>({
+        model: "user",
+        where: [{ field: "email", value: email }],
+      });
+      if (existingUser) {
+        const existingMember = await adapter.findOne<{ id: string }>({
+          model: "member",
+          where: [
+            { field: "userId", value: existingUser.id },
+            { field: "organizationId", value: organizationId },
+          ],
+        });
+        if (existingMember) {
+          throw new ToolFailure("ALREADY_A_MEMBER", "That email is already a member of this company.");
+        }
+      }
+
+      const issuedAt = new Date();
+      // The invitation row Better Auth's own plugin would write, created through
+      // its adapter so the schema and field mapping stay in one place.
+      const invitation = await adapter.create<{ id: string }>({
+        model: "invitation",
+        data: {
+          id: newAuthId(),
+          organizationId,
+          email,
+          role: "member",
+          status: "pending",
+          expiresAt: new Date(issuedAt.getTime() + INVITATION_TTL_MS),
+          createdAt: issuedAt,
+          inviterId,
+        },
+        forceAllowId: true,
+      });
+
+      return { invitationId: String(invitation.id) };
+    },
+
+    async remove({ email, organizationId, callerId }) {
+      const adapter = await authAdapter();
+
+      const user = await adapter.findOne<{ id: string }>({
+        model: "user",
+        where: [{ field: "email", value: email }],
+      });
+      const member = user
+        ? await adapter.findOne<{ id: string; userId: string }>({
+            model: "member",
+            where: [
+              { field: "userId", value: user.id },
+              // Two conditions: the same user in another company is not this row.
+              { field: "organizationId", value: organizationId },
+            ],
+          })
+        : null;
+      if (!user || !member) {
+        throw new ToolFailure("MEMBER_NOT_FOUND", "That email is not a member of this company.");
+      }
+      if (member.userId === callerId) {
+        throw new ToolFailure("INVALID_INPUT", "Admins cannot remove themselves from the company.");
+      }
+
+      await adapter.delete({
+        model: "member",
+        where: [
+          { field: "userId", value: user.id },
+          { field: "organizationId", value: organizationId },
+        ],
+      });
+
+      return { removedUserId: user.id };
+    },
+  };
+}
+
+function companyToolDependencies(overrides: CompanyToolOverrides): Required<CompanyToolOverrides> {
+  return {
+    settings: overrides.settings ?? kvSettingsCache(),
+    directory: overrides.directory ?? d1CompanyDirectory(),
+    memberships: overrides.memberships ?? betterAuthMemberships(),
+  };
+}
+
+export function registerBusinessTools(
+  server: McpServer,
+  getAuthorizationContext: AuthorizationResolver,
+  createDatabaseClient: (tier?: TenantTier) => TenantDatabase = createDatabase,
+  overrides: CompanyToolOverrides = {},
+): void {
+  const dependencies = companyToolDependencies(overrides);
+  server.registerTool(
+    "describe_schema",
+    {
+      description:
+        "Describe the fixed Step 06 sales tables, columns, and primary, foreign-key, and unique constraints. Does not return sales rows.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({
+        tables: rowsSchema,
+        columns: rowsSchema,
+        keys: rowsSchema,
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async (_args, context) => {
+      const tenant = requireTenant(context, getAuthorizationContext);
+      const organizationId = tenant.orgId;
+      const database = createDatabaseClient(tenant.tier);
+
+      try {
+        const schema = await forTenant(database, organizationId, async (client) => {
+          const columns = await client.query(SCHEMA_COLUMNS_SQL, []);
+          const keys = await client.query(SCHEMA_KEYS_SQL, []);
+          return { columns, keys };
+        });
+
+        return toolResult({
+          tables: TABLES.map(([schemaName, name]) => ({ schema: schemaName, name })),
+          columns: schema.columns,
+          keys: schema.keys,
+        });
+      } catch (error) {
+        return failureResult(error, "SCHEMA_READ_FAILED", "The schema could not be read.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "answer_business_question",
+    {
+      description:
+        "Answer one of the ten fixed sales questions for the authenticated company. The server selects a parameterized query; arbitrary SQL is not accepted.",
+      inputSchema: z.object({
+        question: questionSchema.describe("Choose a supported business question."),
+      }),
+      outputSchema: z.object({ rows: rowsSchema }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ question }, context) => {
+      const tenant = requireTenant(context, getAuthorizationContext);
+      const organizationId = tenant.orgId;
+      const database = createDatabaseClient(tenant.tier);
+
+      try {
+        const rows = await forTenant(database, organizationId, (client) =>
+          answerBusinessQuestion(client, question, organizationId),
+        );
+        return toolResult({ rows });
+      } catch (error) {
+        return failureResult(error, "QUERY_FAILED", "The question could not be answered.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "compare_designs",
+    {
+      description:
+        "Run the same fixed business question over the tenant's messy staging.flat_sales export and 3NF tables, then compare results and explain design trade-offs.",
+      inputSchema: z.object({
+        question: questionSchema.describe("Choose a supported business question."),
+      }),
+      outputSchema: z.object({
+        flat: rowsSchema,
+        normalized: rowsSchema,
+        resultsMatch: z.boolean(),
+        designNotes: z.array(z.string()),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ question }, context) => {
+      const tenant = requireTenant(context, getAuthorizationContext);
+      const organizationId = tenant.orgId;
+      const database = createDatabaseClient(tenant.tier);
+
+      try {
+        const comparison = await forTenant(database, organizationId, (client) =>
+          compareDesigns(client, question, organizationId),
+        );
+        return toolResult(comparison);
+      } catch (error) {
+        return failureResult(error, "QUERY_FAILED", "The comparison could not be completed.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "list_orders",
+    {
+      description:
+        "List the authenticated company's orders, newest first, with optional date range, customer and product filters. Cursor paginated: pass the returned nextCursor to get the next page. Returns a small page (25 by default), never the whole table.",
+      inputSchema: z.object({
+        from: isoDateSchema.optional().describe("Earliest order date, inclusive (YYYY-MM-DD)."),
+        to: isoDateSchema.optional().describe("Latest order date, inclusive (YYYY-MM-DD)."),
+        customerId: z.string().min(1).max(100).optional().describe("Only orders for this customer."),
+        productId: z.string().min(1).max(100).optional().describe("Only orders that contain this product."),
+        limit: z.number().int().min(1).max(100).default(25).describe("Page size, 1 to 100."),
+        cursor: z.string().min(1).max(400).optional().describe("The nextCursor from the previous page."),
+      }),
+      outputSchema: z.object({
+        orders: rowsSchema,
+        nextCursor: z.string().nullable(),
+        hasMore: z.boolean(),
+        returnedCount: z.number(),
+        summary: z.string(),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ from, to, customerId, productId, limit, cursor }, context) => {
+      const tenant = requireTenant(context, getAuthorizationContext);
+      const organizationId = tenant.orgId;
+
+      if (from && to && to < from) {
+        return toolError("INVALID_INPUT", "The end date must not be before the start date.");
+      }
+
+      let decoded: OrderCursor | null = null;
+      if (cursor) {
+        try {
+          decoded = decodeCursor(cursor);
+        } catch (error) {
+          return failureResult(error, "INVALID_CURSOR", "The cursor is not valid.");
+        }
+      }
+
+      const database = createDatabaseClient(tenant.tier);
+      const pageSize = limit ?? 25;
+
+      try {
+        const rows = await forTenant(database, organizationId, (client) =>
+          client.query(LIST_ORDERS_SQL, [
+            organizationId,
+            from ?? null,
+            to ?? null,
+            customerId ?? null,
+            productId ?? null,
+            decoded?.orderDate ?? null,
+            decoded?.orderId ?? null,
+            pageSize + 1,
+          ]),
+        );
+
+        const hasMore = rows.length > pageSize;
+        const page = hasMore ? rows.slice(0, pageSize) : rows;
+        const last = page.at(-1);
+        const nextCursor =
+          hasMore && last
+            ? encodeCursor(toIsoDate(last.order_date), String(last.order_id))
+            : null;
+
+        return toolResult({
+          orders: page,
+          nextCursor,
+          hasMore,
+          returnedCount: page.length,
+          summary: page.length === 0
+            ? "No orders matched those filters."
+            : `Showing ${page.length} order(s)${hasMore ? ", with more available" : ""}.`,
+        });
+      } catch (error) {
+        return failureResult(error, "QUERY_FAILED", "The orders could not be listed.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_sales_summary",
+    {
+      description:
+        "Summarize the authenticated company's sales by month, product or customer, with an optional date range. Returns a bounded top-N list plus the total number of groups, so the model knows when it is truncated.",
+      inputSchema: z.object({
+        groupBy: z.enum(["month", "product", "customer"]).describe("How to group the totals."),
+        from: isoDateSchema.optional().describe("Earliest order date, inclusive (YYYY-MM-DD)."),
+        to: isoDateSchema.optional().describe("Latest order date, inclusive (YYYY-MM-DD)."),
+        limit: z.number().int().min(1).max(50).default(10).describe("Maximum groups to return."),
+      }),
+      outputSchema: z.object({
+        groupBy: z.string(),
+        groups: rowsSchema,
+        returnedCount: z.number(),
+        totalGroups: z.number(),
+        truncated: z.boolean(),
+        summary: z.string(),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ groupBy, from, to, limit }, context) => {
+      const tenant = requireTenant(context, getAuthorizationContext);
+      const organizationId = tenant.orgId;
+
+      if (from && to && to < from) {
+        return toolError("INVALID_INPUT", "The end date must not be before the start date.");
+      }
+
+      const database = createDatabaseClient(tenant.tier);
+      const rowLimit = limit ?? 10;
+
+      try {
+        const groups = await forTenant(database, organizationId, (client) =>
+          client.query(SUMMARY_SQL[groupBy], [organizationId, from ?? null, to ?? null, rowLimit]),
+        );
+
+        const totalGroups = groups.length > 0 ? Number(groups[0].total_groups ?? groups.length) : 0;
+        const truncated = totalGroups > groups.length;
+
+        return toolResult({
+          groupBy,
+          groups,
+          returnedCount: groups.length,
+          totalGroups,
+          truncated,
+          summary: groups.length === 0
+            ? "No sales matched those filters."
+            : `Returned ${groups.length} of ${totalGroups} ${groupBy} group(s)${truncated ? " (truncated)" : ""}.`,
+        });
+      } catch (error) {
+        return failureResult(error, "QUERY_FAILED", "The summary could not be built.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "create_order",
+    {
+      description:
+        "Create an order for the authenticated company: verifies the customer and every product belong to this company, copies each product's current catalog price into the order line, and writes the order with all its lines in one transaction. Nothing is saved if any check fails.",
+      inputSchema: z.object({
+        customerId: z.string().min(1).max(100).describe("An existing customer of this company."),
+        orderDate: isoDateSchema.describe("Order date (YYYY-MM-DD); at most 30 days in the future."),
+        items: z
+          .array(
+            z.object({
+              productId: z.string().min(1).max(100),
+              quantity: z.number().int().min(1).max(10_000),
+            }),
+          )
+          .min(1)
+          .max(50)
+          .describe("One to fifty order lines."),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ customerId, orderDate, items }, context) => {
+      const tenant = requireTenant(context, getAuthorizationContext);
+      const organizationId = tenant.orgId;
+
+      const uniqueProducts = new Set(items.map((item) => item.productId));
+      if (uniqueProducts.size !== items.length) {
+        return toolError("INVALID_INPUT", "Each product may appear only once; combine its quantities into one line.");
+      }
+
+      const latestAllowed = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      if (orderDate > latestAllowed) {
+        return toolError("INVALID_INPUT", "The order date may be at most 30 days in the future.");
+      }
+
+      const database = createDatabaseClient(tenant.tier);
+
+      try {
+        const created = await forTenant(database, organizationId, async (client) => {
+          const customer = await client.query(CUSTOMER_BY_ID_SQL, [organizationId, customerId]);
+          if (customer.length === 0) {
+            // Identical whether the customer is missing or belongs to another company.
+            throw new ToolFailure("CUSTOMER_NOT_FOUND", "No customer with that ID exists in this company.");
+          }
+
+          const products = await client.query(PRODUCTS_BY_IDS_SQL, [organizationId, [...uniqueProducts]]);
+          const priceById = new Map<string, string>();
+          for (const product of products) {
+            priceById.set(String(product.product_id), String(product.catalog_price));
+          }
+
+          const missing = [...uniqueProducts].filter((id) => !priceById.has(id));
+          if (missing.length > 0) {
+            throw new ToolFailure(
+              "PRODUCT_NOT_FOUND",
+              `No product with that ID exists in this company: ${missing.join(", ")}.`,
+            );
+          }
+
+          const orderId = `ord-${crypto.randomUUID()}`;
+          await client.query(INSERT_ORDER_SQL, [organizationId, orderId, customerId, orderDate]);
+
+          let lineNumber = 1;
+          let total = 0;
+          for (const item of items) {
+            const unitPrice = priceById.get(item.productId) as string;
+            await client.query(INSERT_ORDER_ITEM_SQL, [
+              organizationId,
+              orderId,
+              lineNumber,
+              item.productId,
+              item.quantity,
+              unitPrice,
+            ]);
+            total += Number(unitPrice) * item.quantity;
+            lineNumber += 1;
+          }
+
+          return { orderId, orderDate, lineCount: items.length, total: total.toFixed(2) };
+        });
+
+        return toolResult(created);
+      } catch (error) {
+        return failureResult(
+          error,
+          "ORDER_WRITE_FAILED",
+          "The order could not be saved. Nothing was written; check the values and try again.",
+        );
+      }
+    },
+  );
+
+  server.registerTool(
+    "list_my_companies",
+    {
+      description:
+        "Lists the companies the authenticated user is a member of, with their role in each. No tool changes the company a token speaks for: the user selects the company on the organization selection page, then reconnects.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({
+        companies: z.array(z.object({
+          id: z.string(),
+          name: z.string(),
+          role: z.string(),
+        })),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async (_args, context) => {
+      const { tenant, error: tenantError } = tenantOrError(context, getAuthorizationContext);
+      if (!tenant) return tenantError;
+
+      try {
+        // The user id comes from the verified session, so a caller can only
+        // ever see its own memberships.
+        const companies = await dependencies.directory.listForUser(tenant.userId);
+        return toolResult({ companies });
+      } catch (error) {
+        return failureResult(error, "COMPANY_LIST_FAILED", "Your companies could not be listed.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_company_settings",
+    {
+      description:
+        "Reads the authenticated company's settings (currency, fiscal year start, sales threshold). Answers from the Workers KV cache when it is warm, otherwise reads Neon through the tenant transaction and refreshes the cache.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({
+        currency: z.string(),
+        fiscalYearStart: z.number().int(),
+        salesThreshold: z.number().int(),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async (_args, context) => {
+      const { tenant, error: tenantError } = tenantOrError(context, getAuthorizationContext);
+      if (!tenant) return tenantError;
+
+      const key = tenantKeyForOrganization(tenant.orgId, SETTINGS_KEY_SUFFIX);
+
+      try {
+        const cached = parseCachedSettings(await dependencies.settings.get(key));
+        if (cached) return toolResult(cached);
+
+        const database = createDatabaseClient(tenant.tier);
+        const row = await forTenant(database, tenant.orgId, async (client) => {
+          // The organization id is a parameter and row-level security re-checks
+          // it, so a mismatched id returns no row rather than another company's.
+          const rows = await client.query(SELECT_COMPANY_SETTINGS_SQL, [tenant.orgId]);
+          return rows[0];
+        });
+
+        const settings = settingsFromRow(row);
+        await dependencies.settings.put(key, JSON.stringify(settings));
+        return toolResult(settings);
+      } catch (error) {
+        return failureResult(error, "SETTINGS_READ_FAILED", "The company settings could not be read.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "update_company_settings",
+    {
+      description:
+        "Admin-only update of the company settings. Writes Neon inside a tenant transaction (the source of truth), then refreshes the tenant-scoped KV cache entry so the next read sees the new values.",
+      inputSchema: z
+        .object({
+          currency: z
+            .string()
+            .regex(/^[A-Z]{3}$/, "Use a three-letter currency code such as USD.")
+            .optional(),
+          fiscalYearStart: z
+            .number()
+            .int()
+            .min(1)
+            .max(12)
+            .optional()
+            .describe("Month the fiscal year starts, 1 to 12."),
+          salesThreshold: z
+            .number()
+            .int()
+            .min(0)
+            .max(1_000_000_000)
+            .optional()
+            .describe("Reporting threshold in whole currency units."),
+        })
+        .refine(
+          (value) => Object.values(value).some((setting) => setting !== undefined),
+          "Provide at least one setting to change.",
+        ),
+      outputSchema: z.object({
+        currency: z.string(),
+        fiscalYearStart: z.number().int(),
+        salesThreshold: z.number().int(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ currency, fiscalYearStart, salesThreshold }, context) => {
+      const { tenant, error: tenantError } = tenantOrError(context, getAuthorizationContext);
+      if (!tenant) return tenantError;
+
+      // The role comes from the verified membership row read during auth, not
+      // from the request body, so it cannot be spoofed by the model or client.
+      if (tenant.role !== "admin") {
+        return toolError("FORBIDDEN", "Only company admins can update settings.");
+      }
+
+      const key = tenantKeyForOrganization(tenant.orgId, SETTINGS_KEY_SUFFIX);
+
+      try {
+        const database = createDatabaseClient(tenant.tier);
+        const saved = await forTenant(database, tenant.orgId, async (client) => {
+          const existing = await client.query(SELECT_COMPANY_SETTINGS_SQL, [tenant.orgId]);
+          const current = settingsFromRow(existing[0]);
+
+          // Only the settings the caller actually sent change; the rest keep the
+          // value stored in Neon rather than a default.
+          const rows = await client.query(UPSERT_COMPANY_SETTINGS_SQL, [
+            tenant.orgId,
+            currency ?? current.currency,
+            fiscalYearStart ?? current.fiscalYearStart,
+            salesThreshold ?? current.salesThreshold,
+          ]);
+          return rows[0];
+        });
+
+        const settings = saved ? settingsFromRow(saved) : settingsFromRow(undefined);
+        // Overwrite the company's own key; no other company's entry is touched.
+        await dependencies.settings.put(key, JSON.stringify(settings));
+        return toolResult(settings);
+      } catch (error) {
+        return failureResult(error, "SETTINGS_WRITE_FAILED", "The company settings could not be saved.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "invite_member",
+    {
+      description:
+        "Admin-only invitation to the authenticated company. The invitation is recorded in the company the token already speaks for; the invitee must sign in with that verified email and accept it. No tool changes which company a token represents.",
+      inputSchema: z.object({
+        email: z.string().email("Use a valid email address."),
+      }),
+      outputSchema: z.object({
+        invitationId: z.string(),
+        email: z.string(),
+        organizationId: z.string(),
+        message: z.string(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ email }, context) => {
+      const { tenant, error: tenantError } = tenantOrError(context, getAuthorizationContext);
+      if (!tenant) return tenantError;
+
+      if (tenant.role !== "admin") {
+        return toolError("FORBIDDEN", "Only company admins can invite members.");
+      }
+
+      try {
+        const invitation = await dependencies.memberships.invite({
+          email: email.trim().toLowerCase(),
+          // The company comes from the verified token; there is no org argument.
+          organizationId: tenant.orgId,
+          inviterId: tenant.userId,
+        });
+
+        return toolResult({
+          invitationId: invitation.invitationId,
+          email: email.trim().toLowerCase(),
+          organizationId: tenant.orgId,
+          message: `Invitation recorded for ${email.trim().toLowerCase()}. The invitee must sign in with that verified email and accept it.`,
+        });
+      } catch (error) {
+        return failureResult(error, "INVITE_FAILED", "The invitation could not be recorded.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "remove_member",
+    {
+      description:
+        "Admin-only removal of a member from the authenticated company, by email. The email is resolved only inside this company, so an address that belongs to another company's member is not found here. The removed member loses access on their next request because membership is re-checked for every call.",
+      inputSchema: z.object({
+        email: z
+          .string()
+          .email("Use a valid email address.")
+          .describe("The email of the member to remove from this company."),
+      }),
+      outputSchema: z.object({
+        removed: z.boolean(),
+        email: z.string(),
+        organizationId: z.string(),
+        message: z.string(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    },
+    async ({ email }, context) => {
+      const { tenant, error: tenantError } = tenantOrError(context, getAuthorizationContext);
+      if (!tenant) return tenantError;
+
+      if (tenant.role !== "admin") {
+        return toolError("FORBIDDEN", "Only company admins can remove members.");
+      }
+
+      const address = email.trim().toLowerCase();
+      try {
+        await dependencies.memberships.remove({
+          email: address,
+          organizationId: tenant.orgId,
+          callerId: tenant.userId,
+        });
+
+        return toolResult({
+          removed: true,
+          email: address,
+          organizationId: tenant.orgId,
+          message: `${address} was removed from this company and loses access on their next request.`,
+        });
+      } catch (error) {
+        return failureResult(error, "REMOVE_FAILED", "The member could not be removed.");
+      }
+    },
+  );
+}
