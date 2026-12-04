@@ -1,0 +1,60 @@
+{
+	"name": "learn-mcp-step-08",
+	"observability": {
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": true,
+			"persist": true
+		},
+		"traces": {
+			"enabled": false,
+			"head_sampling_rate": 1,
+			"persist": true
+		}
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-08.laiba-imran.workers.dev"
+	},
+	"kv_namespaces": [
+		{
+			// Cache for company settings; Neon stays the source of truth.
+			// Created for Step 07 only, so no earlier step's data is affected.
+			"binding": "SETTINGS",
+			"id": "08f263c42ca04c57b3a14515695b9e11"
+		}
+	],
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	"main": "src/index.ts",
+	"version_metadata": {
+		"binding": "VERSION_METADATA"
+	},
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"compatibility_date": "2026-12-04",
+	// Step 07 connects to Neon only through Hyperdrive, with query caching
+	// disabled: the caching-disabled flag matters here because the tenant comes
+	// from a transaction setting on the connection, and a cached answer could be
+	// served to a different company.
+	// Both ids belong to Step 07's own configs (created with `--caching-disabled`),
+	// never to Step 06's, so this Worker cannot fall back onto the Step 06 data.
+	"hyperdrive": [
+		// Shared tenants: the Neon `step-07` branch behind row-level security.
+		// Origin user is the least-privilege `stockroom_connector` role.
+		{ "binding": "HYPERDRIVE", "id": "56aa46ae4b464984a96fac243d7a6c10" },
+		// Enterprise tenants: the dedicated `step-07-enterprise` branch.
+		{ "binding": "HYPERDRIVE_ENTERPRISE", "id": "a1d80ae3f08449419a39523e10193a4c" }
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-08-auth",
+			"database_id": "ea63bf51-a2fb-432b-a994-2dac356565db",
+			"migrations_dir": "migrations"
+		}
+	]
+}
