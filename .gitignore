@@ -6,6 +6,7 @@ coverage/
 
 # Cloudflare Wrangler local state
 .wrangler/
+widgets-built/
 
 # Secrets: never commit these (your fork is public)
 .dev.vars
