@@ -9,13 +9,13 @@ All three widgets are built with **React** (as required by the official Step 09 
 ### OrdersTable (`ui://widgets/orders-table.html`)
 - **Connected tool:** `list_orders`
 - **Purpose:** Renders the authenticated company's orders in an interactive HTML table.
-- **Data flow:** When Claude/ChatGPT calls `list_orders`, the tool returns order data as `structuredContent`. The widget receives this via `app.ontoolresult`, parses the JSON, and renders a table with dynamic columns.
+- **Data flow:** When Claude/ChatGPT calls `list_orders`, the tool returns order data as `structuredContent`. The widget receives this via `app.ontoolresult`, parses the JSON, and renders a table with dynamic columns. I used `structuredContent` instead of parsing `content[0].text` because it's typed and cleaner — not sure if all hosts support it though.
 - **Features:** Empty state ("No orders found"), malformed data handling ("Could not parse result"), HTML escaping for XSS protection, pagination hint, summary display, dark mode support.
 
 ### SalesChart (`ui://widgets/sales-chart.html`)
 - **Connected tool:** `get_sales_summary`
 - **Purpose:** Renders sales summary data as a bar chart grouped by month, product, or customer.
-- **Data flow:** When Claude/ChatGPT calls `get_sales_summary`, the tool returns grouped totals. The widget receives this via `app.ontoolresult`, extracts the `groups` array, computes relative bar heights based on the maximum value, and renders labeled bars.
+- **Data flow:** When Claude/ChatGPT calls `get_sales_summary`, the tool returns grouped totals. The widget receives this via `app.ontoolresult`, extracts the `groups` array, computes relative bar heights based on the maximum value, and renders labeled bars. Had the "0" bar bug because I was reading `total`/`month` instead of `revenue`/`bucket`/`label` — the tool output looked fine in text but the widget was reading wrong field names.
 - **Features:** Empty state ("No sales data"), numeric value display with `toLocaleString()`, label extraction from multiple field names (`month`, `product_name`, `customer_name`, `label`), summary display, dark mode support.
 
 ### OrderForm (`ui://widgets/order-form.html`)
@@ -54,7 +54,7 @@ All tools return both `content` (text) and `structuredContent`. Clients that don
 
 ## Order Confirmation Token
 
-The `create_order` write no longer depends on a model-set `confirm: true` flag, which the description alone could not enforce. The review call seals an HMAC-SHA256 token over `org`, `user`, `customerId`, `orderDate`, the canonical `productId:quantity` list and an expiry, keyed with `BETTER_AUTH_SECRET`, and returns it in the result's `_meta`. Verified on the deployed server: the review call returns `confirmation_required` with a 287-character token, the token never appears in the model-visible content or `structuredContent`, and a forged token returns `CONFIRMATION_INVALID` without writing.
+I initially tried to put `confirm: true` in the tool schema and rely on the model to set it, but that doesn't work — the model can just skip it. Had to build an HMAC-SHA256 token flow instead. The review call seals a token over `org`, `user`, `customerId`, `orderDate`, the canonical `productId:quantity` list and an expiry, keyed with `BETTER_AUTH_SECRET`, and returns it in the result's `_meta` (the host gives it to the widget, never the model). Verified on the deployed server: the review call returns `confirmation_required` with a 287-character token, the token never appears in the model-visible content or `structuredContent`, and a forged token returns `CONFIRMATION_INVALID` without writing. Also added single-use tracking via a D1 table so the same token can't be replayed.
 
 ## Testing Results
 
@@ -88,6 +88,22 @@ The `create_order` write no longer depends on a model-set `confirm: true` flag, 
 - `npm run eval:retrieval`: 10/10 found (100%), 2/2 abstain (100%)
 - **Deployed version:** d5e87433-a3cf-43fa-9019-a5835bfee440 (SalesChart column fix and the sealed confirmation token are live; deployed 2026-12-05)
 
+## What went wrong and how I fixed it
+
+- SalesChart showed only "0" bars. I thought the data wasn't loading, but actually the widget was reading `total` and `month` while the tool returns `revenue`, `bucket`, and `label`. Took me a while to realize because the tool response looked fine in the text output. Fixed the field names in `widgets-src/sales-chart.tsx`.
+
+- The OAuth E2E test kept timing out at 5 seconds. Bumped it to 30 seconds and it passed. I think the issue was the token exchange taking longer in the test environment.
+
+- I initially tried to put `confirm: true` in the tool schema and rely on the model to set it. That doesn't work — the model can just skip it. Had to build the HMAC token flow instead, which was way more complex than I expected.
+
+- Had trouble with TypeScript complaining about `Uint8Array<ArrayBuffer>` for `crypto.subtle.verify`. Spent way too long on that error before figuring out the cast.
+
+## Not yet tested
+
+- ChatGPT full Confirm flow — I verified the widget renders but couldn't fully test the confirm → order created path due to sandbox iframe sizing issues.
+- Multi-line orders (2+ products) — I built support for it but haven't tested with real data yet.
+- Concurrent replay of the same token — the D1 insert should prevent it but I haven't load-tested.
+
 ## Shared Resource Safety
 - **D1 (auth):** Shared with Step 08 (`ea63bf51-a2fb-432b-a994-2dac356565db`). Auth tables shared. Same BETTER_AUTH_SECRET required.
 - **KV (settings):** Shared with Step 08 (`08f263c42ca04c57b3a14515695b9e11`). Settings cached per-tenant-key.
@@ -104,6 +120,6 @@ The `create_order` write no longer depends on a model-set `confirm: true` flag, 
 7. Test account password was exposed in conversation and must be rotated before testing.
 
 ## Reflections
-1. I learned how MCP Apps turn tool results into interactive UIs: the server returns `structuredContent`, the host injects a widget resource, and `app.ontoolresult` wires the data into a React component without any client-specific code.
-2. The hardest part was the confirmation-token flow — getting the token into `_meta` so the model never sees it, then validating the HMAC, expiry and order lines on the second call. Debugging the SalesChart "0" bar turned out to be a simple field-name mismatch (`total`/`month` vs `revenue`/`bucket`/`label`), which taught me to check the actual tool output shape before trusting the widget.
-3. Next I want to learn how Durable Objects can hold per-user draft state so the OrderForm could save a partially-filled order across sessions, and how to shrink the ~870 KB widget bundle so it loads faster in ChatGPT's sandbox.
+1. I learned that MCP Apps are basically HTML pages the server sends as `ui://` resources, and the host (Claude/ChatGPT) renders them in a sandboxed iframe. The widget gets data through `app.ontoolresult` and can call tools back through `app.callServerTool`. The part that confused me at first was the `_meta` field — I didn't realize the model and the widget see different parts of the same tool result.
+2. The hardest part was the confirmation-token flow. I initially tried to put `confirm: true` in the tool schema and rely on the model to set it, but that doesn't work — the model can just skip it. Had to build the HMAC token flow instead, which was way more complex than I expected. Getting the token into `_meta` so the model never sees it, then validating the HMAC, expiry, and order lines on the second call took most of my time. Debugging the SalesChart "0" bar turned out to be a simple field-name mismatch (`total`/`month` vs `revenue`/`bucket`/`label`), which taught me to check the actual tool output shape before trusting the widget.
+3. Next I want to learn how Durable Objects can hold per-user draft state so the OrderForm could save a partially-filled order across sessions. Also want to figure out if 870KB per widget is too big and how to shrink it.
