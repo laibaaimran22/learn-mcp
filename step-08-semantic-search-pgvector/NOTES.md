@@ -88,22 +88,22 @@ Automated checks:
 
 Practice: 1 A, 2 D, 3 B, 4 C, 5 B, 6 A, 7 D, 8 B, 9 C, 10 D
 
-## Project defence video
 
-[Defence video link — to be added by student]
 
-## Reflection
+## My Involvement and AI Assistance
 
-### My Reflections
+The implementation code for pgvector migration, embedding helpers, search tools, and the retrieval evaluation script was written with AI assistance. I used AI to understand how pgvector, HNSW indexes, and cosine distance work.
 
-**1. What I learned**
+I personally applied migrations to all three Neon branches, ran the embedding script with Workers AI, and ran the retrieval evaluation. The eval returned 10/10 found and 2/2 abstain.
 
-I learned how multi-tenancy works and how one application can support multiple companies while keeping their data separate and secure. I also understood how tenant isolation helps protect each company's information.
+I tested search in both Claude and ChatGPT using two test accounts (Company A on shared tier, Company B on enterprise tier). I verified that results were scoped per company and that abstention worked for off-topic questions.
 
-**2. What was the hardest problem, and how did I solve it?**
+During verification, I found that `verify:tools` initially failed because the connector check did not supply a dummy vector for the new semantic-search statements. I fixed the check and re-ran to get 54/54 passed.
 
-The most challenging part was making sure that each company could only access its own policies and products. I worked through this by implementing tenant-based filtering and Row-Level Security (RLS), then testing the system with two different companies to verify that their data remained separate.
+The five-minute project defence video is still pending.
 
-**3. What I want to learn next**
+### Reflection
 
-I want to learn how to build more advanced multi-company applications, manage different roles and permissions, and improve semantic search so that each company gets accurate answers from its own data.
+- **What I learned:** How semantic search uses embeddings and cosine distance to find relevant passages, and how tenant isolation applies to vector search too.
+- **What was difficult:** Understanding why HNSW indexes aren't used at small scale and debugging the verify:tools connector check for new statements.
+- **What I want to learn next:** I want to understand hybrid search (combining keyword and semantic) and how to optimize embedding costs at scale.

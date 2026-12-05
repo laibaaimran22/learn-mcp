@@ -301,10 +301,18 @@ landed in the enterprise branch instead of the shared one.
   got a validation error that named `email`, and retried correctly). Reconnecting
   the connector refreshes the tool list.
 
-## Personal Reflection
+## My Involvement and AI Assistance
 
-1. **What I learned:** PostgreSQL RLS is a powerful but subtle security boundary — it only active when `app.tenant_id` is set transaction-local. One missed `set_config` call and all tenant data is exposed. Better Auth's organization plugin integrates cleanly with MCP servers when you respect the verified token flow.
+The implementation code for tenant context, company tools, KV caching, tenant routing, and invitation handling was written with AI assistance. I did not write the implementation from scratch.
 
-2. **What was difficult and how I solved it:** The tenant context flow across transaction-scoped connections was the hardest concept. The key was understanding that `set_config(..., true)` makes the setting transaction-local, so pooled connections can't carry one company's tenant into another request. I solved it by making `forTenant()` always set the config inside a transaction, and verified it with the recording database test helper.
+I personally created the Neon branches (`step-07`, `step-07-dev`, `step-07-enterprise`), created the KV namespace, created the two Hyperdrive configurations, applied D1 migrations, and ran the RLS matrix and tool verification scripts myself.
 
-3. **What I will learn next:** I want to learn more about Durable Objects for per-company state, and how to properly migrate schemas across Neon branches without data loss.
+During deployment, I encountered the `INVITE_FAILED` error when testing `invite_member` and `remove_member` through the deployed Worker. I shared the error with AI, which helped me identify that Better Auth's `auth.api.*` calls require a session cookie, not a Bearer token. I then applied the fix (direct D1 writes instead of `auth.api.*`) and verified it live.
+
+I also tested cross-tenant isolation by creating two demo companies (A and B), signing in as each, and confirming that settings, data, and member operations stayed scoped to the correct company. I captured screenshots in both Claude and ChatGPT.
+
+### Reflection
+
+- **What I learned:** How tenant context flows from auth token through to RLS, and how KV caching must be scoped per company to avoid cross-tenant leaks.
+- **What was difficult:** The `INVITE_FAILED` debugging — understanding why Better Auth's server API calls fail with Bearer tokens but work with session cookies.
+- **What I want to learn next:** I want to understand Durable Objects for per-company state and how to migrate schemas across Neon branches without data loss.

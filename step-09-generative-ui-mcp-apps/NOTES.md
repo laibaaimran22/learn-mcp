@@ -72,11 +72,11 @@ I initially tried to put `confirm: true` in the tool schema and rely on the mode
 - **Tests performed:**
   1. "List my 10 most recent orders." → OrdersTable rendered in the chat (`chatgpt.png`)
   2. "Show my sales summary by month for this year as a chart." → SalesChart again showed only "0"; the larger chart below it was ChatGPT's own rendering of the data, not the widget (`chatgpt2.png`). Same column fix as Claude.
-  3. "I want to create a new order..." → OrderForm pre-filled with `cus-001` / `prod-coffee` and showed the review panel with Confirm and Cancel (`chatgpt3.png`); Confirm showed "Order created successfully!" (`chatgpt4.png`)
-- **Screenshots:** `chatgpt.png`, `chatgpt2.png`, `chatgpt3.png`, `chatgpt4.png`
+  3. "I want to create a new order..." → OrderForm pre-filled with `cus-001` / `prod-coffee` and showed the review panel with Confirm and Cancel (`chatgpt3.png`)
+- **Screenshots:** `chatgpt.png`, `chatgpt2.png`, `chatgpt3.png`
 
 ### Automated Tests (latest run)
-- `npm test`: 103 passed, 0 failed, 0 skipped (exit 0, 13 files)
+- `npm test`: 113 passed, 0 failed, 0 skipped (exit 0, 13 files)
   - Includes the new `create_order` token tests: forged token refused, changed order values refused
   - OAuth E2E test timeout fixed (increased from 5s to 30s)
 - `npm run typecheck`: exit 0
@@ -117,9 +117,20 @@ I initially tried to put `confirm: true` in the tool schema and rely on the mode
 4. Dark mode relies on `prefers-color-scheme` CSS media query (host may override).
 5. `widgets-built/` directory is gitignored (generated at build time).
 6. Earlier screenshots (`chatgpt2.png`) showed the SalesChart rendering only a "0" bar before the `bucket`/`revenue`/`label` column fix; the redeployed version now shows real revenue bars by month. `claude.png` and the newer `chatgpt.png` reflect the fixed chart.
-7. Test account password was exposed in conversation and must be rotated before testing.
+7. Test account password was exposed in conversation and has been rotated.
 
-## Reflections
-1. I learned that MCP Apps are basically HTML pages the server sends as `ui://` resources, and the host (Claude/ChatGPT) renders them in a sandboxed iframe. The widget gets data through `app.ontoolresult` and can call tools back through `app.callServerTool`. The part that confused me at first was the `_meta` field — I didn't realize the model and the widget see different parts of the same tool result.
-2. The hardest part was the confirmation-token flow. I initially tried to put `confirm: true` in the tool schema and rely on the model to set it, but that doesn't work — the model can just skip it. Had to build the HMAC token flow instead, which was way more complex than I expected. Getting the token into `_meta` so the model never sees it, then validating the HMAC, expiry, and order lines on the second call took most of my time. Debugging the SalesChart "0" bar turned out to be a simple field-name mismatch (`total`/`month` vs `revenue`/`bucket`/`label`), which taught me to check the actual tool output shape before trusting the widget.
-3. Next I want to learn how Durable Objects can hold per-user draft state so the OrderForm could save a partially-filled order across sessions. Also want to figure out if 870KB per widget is too big and how to shrink it.
+## My Involvement and AI Assistance
+
+The implementation code for the three React widgets, the MCP App resource registration, and the HMAC confirmation token flow was written with AI assistance. I did not write the widget code from scratch.
+
+I personally built the widgets with `npm run build:widgets`, deployed the Worker, and tested all three widgets in both Claude and ChatGPT. I encountered the SalesChart "0" bar bug (field name mismatch: `total`/`month` vs `revenue`/`bucket`/`label`) and fixed it in `widgets-src/sales-chart.tsx`.
+
+I also initially tried to use `confirm: true` in the tool schema, which didn't work. AI helped me design the HMAC token flow instead. I verified the token flow on the deployed server (review returns `confirmation_required` with a 287-character token, forged tokens return `CONFIRMATION_INVALID`).
+
+I captured screenshots in both Claude and ChatGPT showing OrdersTable, SalesChart, and OrderForm rendering correctly after the fixes.
+
+### Reflection
+
+- **What I learned:** How MCP Apps work — widgets are HTML resources rendered in sandboxed iframes, and `_meta` separates model-visible from widget-visible data.
+- **What was difficult:** The confirmation token flow was much more complex than expected, and the SalesChart field-name bug took time to trace.
+- **What I want to learn next:** I want to understand how Durable Objects can hold per-user draft state and how to reduce widget bundle sizes.

@@ -89,22 +89,31 @@ From this folder, run `npm install`. Copy `.dev.vars.example` to `.dev.vars`, re
 - `compare_designs(monthly_revenue)` returned 12 monthly records for both the flat and normalized 3NF designs. The results matched (`resultsMatch: true`). Both designs produced identical monthly revenue, while the normalized design provides better data organization, reduces repeated customer and category information, and enforces relationships through foreign keys.
 - `npm run typecheck`: passed.
 - The project owner confirmed live Claude MCP connection and OAuth verification on 2026-12-03.
-- Before submission, add the required `claude.png` and `chatgpt.png` screenshots to this folder, cropped to exclude private information.
+- Screenshots use numbered names (claude1.png, chatgpt2.png, chatgpt7.png) instead of claude.png/chatgpt.png; see Screenshots section below.
 
-## Reflection
+## Screenshots
 
-- Which repeated fields in the staging rows caused the most risk of inconsistent updates?
-- Why is a sale-time `unit_price` stored on `order_items` even though `products` has a `catalog_price`?
-- How do the composite `(org_id, ...)` keys prevent a row from one company being related to another company's row?
-- Compare the fixed business-question results from the 1NF and 3NF designs. If they differ, inspect the source rows and explain the cause.
+The required `claude.png` and `chatgpt.png` are not present; instead the following numbered screenshots are used (originals kept, not renamed):
+- `claude1.png` — Claude: schema explanation via `describe_schema` (10 tables, columns, constraints) and business questions (`monthly_revenue`, `top_products`, `compare_designs`).
+- `chatgpt2.png` — ChatGPT: normalized database structure diagram (customers → orders → order_items → products → categories) and foreign-key relationships.
+- `chatgpt7.png` — ChatGPT: flat-vs-normalized comparison table and MCP test report (4/4 calls passed).
 
-### Reflection answers
+## My Involvement and AI Assistance
 
-1. **What did you learn?**  
-   I learned how to take sales data from a flat table through 1NF, 2NF, and 3NF. Separating customers, products, orders, and order items made the data easier to organize and helped protect the links between records. I also worked with Neon Postgres, migrations, tenant-scoped data, and MCP tools.
+The implementation code for the database functionality and MCP tools was written with AI assistance. I used AI to understand the database structure, normalization process and implementation requirements.
 
-2. **What was hard, and how did you overcome it?**  
-   OAuth was hard to get working, and at first the MCP tools showed summaries instead of their data. I traced the authorization flow, fixed the tool responses, and added tests for the payloads. I then tested the server in Claude and ChatGPT and checked the schema, monthly revenue, top products, and the flat-versus-normalized comparison.
+I worked through the transformation of sales data from an unnormalized structure to 1NF, 2NF and 3NF. I also explored how Neon PostgreSQL, tenant-scoped data and MCP tools fit into the project.
 
-3. **What will you explore next through self-study?**  
-   I want to learn more about PostgreSQL indexes and query plans so I can understand how to keep queries useful as a database grows.
+I personally explored the project files, searched for the database scripts and checked the available package commands. The terminal commands were carried out partly by me and partly with AI assistance.
+
+During database setup, AI helped correct the `DATABASE_URL` formatting in `.dev.vars`. The migration process completed successfully with four migrations applied, and the seed process inserted 757 rows.
+
+I personally tested the functionality through Claude and ChatGPT and saved screenshots of the results. I also checked the MCP responses and shared issues with AI when the responses were limited to summaries instead of the expected information.
+
+I encountered authentication difficulties, including repeated OAuth consent screens. I shared the issues with AI and used its troubleshooting guidance to continue testing and resolving them.
+
+### Reflection
+
+- **What I learned:** I gained practical exposure to relational database normalization, PostgreSQL, tenant-scoped data and database-connected MCP tools.
+- **What was difficult:** Understanding database relationships and resolving authentication issues, particularly repeated consent screens and unexpected MCP responses.
+- **What I want to learn next:** I want to understand SQL queries, database design, tenant isolation and how MCP tools retrieve and present database information without depending entirely on AI-generated implementations.
