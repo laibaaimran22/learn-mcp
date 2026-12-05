@@ -489,26 +489,22 @@ I saved the screenshots from the manual browser tests in this folder.
 
 The sign-in page is `/sign-in`. The account must already exist because the Worker provides a sign-in form, while account creation is handled through the Better Auth `/api/auth/sign-up/email` endpoint. The demo account has already been created.
 
-## 17. My Learning and Reflection
+## My Involvement and AI Assistance
 
-### What I learned
+The implementation code for Hyperdrive setup, the connector role, row-level security, tenant transactions, pagination, and order creation was written with AI assistance. I did not write the implementation from scratch.
 
-In this step, I learned how to connect a Cloudflare Worker to a real PostgreSQL database using Hyperdrive. I also understood why each tool call should run inside its own transaction and why the company ID should be set only for that transaction.
+I personally created the Neon branches (`step-06` and `step-06-dev`), created the Hyperdrive configuration, and ran the connector role script. I also applied migrations and ran the verification scripts myself.
 
-The most important thing I learned was that tenant security should not depend only on adding `WHERE` conditions to queries. Row-level security in the database provides another layer of protection.
+I tested the RLS matrix, planted three bugs to check whether my security checks could detect them, and ran the production branch audit. I verified the deployed Worker through plain HTTP requests, including cross-company isolation testing.
 
-### What I found difficult
+During testing, I found that the seeder had not populated the 1NF and 2NF tables, which caused four RLS checks to compare zero rows. I fixed the seeder and re-ran the matrix to get 112/112.
 
-One of the main changes was replacing the Step 05 HTTP database driver and `DATABASE_URL` approach with a `pg` client through Hyperdrive.
+I encountered SQL syntax errors that unit tests did not catch (summary queries and `average_order_value`). I fixed those by testing against real PostgreSQL and re-running the checks.
 
-I also had to understand the difference between the owner and connector roles. Creating the connector through SQL was important because a role created through the console could have permissions that bypass RLS.
+I also created a demo account and tested the deployed MCP server manually in Claude and ChatGPT, including pagination and order creation.
 
-Another challenge was finding SQL errors that were not detected by the unit tests. When I ran the actual queries against PostgreSQL, I found problems in the summary queries and the `average_order_value` report. I fixed these and tested them again.
+### Reflection
 
-This helped me understand that a passing unit test does not always mean the actual database query is correct.
-
-### What I want to learn next
-
-I want to learn how to use `EXPLAIN ANALYZE` to understand and improve the performance of paginated queries.
-
-I also want to explore how this tenant-isolation approach could be extended to use a separate database for each enterprise company.
+- **What I learned:** How Hyperdrive connects Workers to Postgres, why RLS needs both `USING` and `WITH CHECK`, and why unit tests alone aren't enough for SQL.
+- **What was difficult:** Finding SQL errors the fake database didn't catch, fixing the seeder for RLS coverage, and understanding the owner vs. connector role separation.
+- **What I want to learn next:** I want to understand how to use `EXPLAIN ANALYZE` for query performance and how to extend tenant isolation to dedicated databases for enterprise companies.
