@@ -21,6 +21,8 @@ interface PendingOrder {
   items: OrderLine[];
 }
 
+// TODO: this component is getting big. Should probably split it out
+// but it works for now.
 function OrderForm() {
   const [customerId, setCustomerId] = useState("");
   const [orderDate, setOrderDate] = useState(new Date().toISOString().slice(0, 10));

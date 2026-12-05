@@ -248,6 +248,8 @@ async function confirmationKey(): Promise<CryptoKey> {
   );
 }
 
+// TODO: not sure if this HMAC approach is the best way, but it works.
+// Spent way too long on the Uint8Array<ArrayBuffer> cast for crypto.subtle.verify.
 async function sealConfirmation(claims: OrderConfirmation): Promise<string> {
   const payload = toBase64Url(JSON.stringify(claims));
   const signature = await crypto.subtle.sign(
