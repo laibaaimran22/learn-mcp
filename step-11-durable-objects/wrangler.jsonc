@@ -1,0 +1,69 @@
+{
+	"name": "learn-mcp-step-11",
+	"observability": {
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": true,
+			"persist": true
+		},
+		"traces": {
+			"enabled": false,
+			"head_sampling_rate": 1,
+			"persist": true
+		}
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-11.laiba-imran.workers.dev"
+	},
+	"kv_namespaces": [
+		{
+			// Cache for company settings; Neon stays the source of truth.
+			// Step 11's own namespace (`learn-mcp-step-11-settings`), never Step 10's,
+			// so a write here cannot change what an earlier graded step serves.
+			"binding": "SETTINGS",
+			"id": "afbb4a2b29a34e3fa97d965677d8ab3f"
+		}
+	],
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	"main": "src/index.ts",
+	"version_metadata": {
+		"binding": "VERSION_METADATA"
+	},
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"compatibility_date": "2026-12-05",
+	// Step 11 connects to Neon only through Hyperdrive, with query caching
+	// disabled: the tenant comes from a transaction setting on the connection,
+	// and a cached answer could be served to a different company.
+	// `learn-mcp-step-11` was created with `--caching-disabled` against the Neon
+	// `step-11` branch in Project B, using the `stockroom_connector` role.
+	"hyperdrive": [
+		// Shared tenants: the Neon `step-11` branch in Project B.
+		{ "binding": "HYPERDRIVE", "id": "eef400accf5b4e08889e7fd4f0480753" },
+		// Enterprise is not exercised in this step: no enterprise branch or config
+		// exists for Step 11. The binding is kept because the copied tenant router
+		// reads it, and it points at the same Step 11 config so a deployment is
+		// valid. A dedicated config is required before any enterprise tenant is
+		// used.
+		{ "binding": "HYPERDRIVE_ENTERPRISE", "id": "eef400accf5b4e08889e7fd4f0480753" }
+	],
+	"durable_objects": {
+		"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+	},
+	// `new_sqlite_classes` is the free plan's storage backend for a class; the
+	// tag order matters, so add a new tag rather than editing this one later.
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-11-auth",
+			"database_id": "4ead4ee9-cbc2-43c2-a811-53ccdece9b84",
+			"migrations_dir": "migrations"
+		}
+	]
+}
