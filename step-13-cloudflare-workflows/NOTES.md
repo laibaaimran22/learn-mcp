@@ -106,8 +106,7 @@ typecheck, tests, and the live client tests in both Claude and ChatGPT.
 I debugged the migration-ledger gap (0011 missing on the cloned branch) and verified the
 report reached `published` end-to-end, including the approval event and authority re-check.
 
-### Reflection (draft — personalize before tagging)
-
+### Reflection 
 - **What I learned:** How a Cloudflare Workflow turns a long job into retried, durable
   steps with waits (`step.sleep`, `step.waitForEvent`) and a status the model can poll,
   and why authority must be re-checked at run time (a user may be removed or demoted

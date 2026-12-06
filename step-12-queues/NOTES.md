@@ -128,7 +128,8 @@ I debugged `QUERY_FAILED`/`IMPORT_CREATE_FAILED` (Hyperdrive drop +
 the fixes, and verified them live. I seeded my org, ran the import in both
 clients, and captured the screenshots.
 
-### Reflection (draft — personalize before tagging)
+### Reflection 
+
 
 - **What I learned:** How a queue turns a slow, timeout-prone tool call into many
   small background messages with retries and a DLQ, and why every consumer write
