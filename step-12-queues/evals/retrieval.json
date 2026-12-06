@@ -1,0 +1,74 @@
+[
+  {
+    "id": "A1",
+    "company": "demo-stockroom",
+    "question": "Can I give a 15% discount to a new customer?",
+    "expected": { "documentId": "sales-policy-demo-stockroom", "line": 7 }
+  },
+  {
+    "id": "A2",
+    "company": "demo-stockroom",
+    "question": "How long does a customer have to return a purchase?",
+    "expected": { "documentId": "sales-policy-demo-stockroom", "line": 4 }
+  },
+  {
+    "id": "A3",
+    "company": "demo-stockroom",
+    "question": "Can an opened item be returned?",
+    "expected": { "documentId": "sales-policy-demo-stockroom", "line": 5 }
+  },
+  {
+    "id": "A4",
+    "company": "demo-stockroom",
+    "question": "What are our credit terms?",
+    "expected": { "documentId": "sales-policy-demo-stockroom", "line": 6 }
+  },
+  {
+    "id": "A5",
+    "company": "demo-stockroom",
+    "question": "Do new customers get a welcome discount?",
+    "expected": { "documentId": "sales-policy-demo-stockroom", "line": 7 }
+  },
+  {
+    "id": "A6",
+    "company": "demo-stockroom",
+    "question": "What is our remote work policy?",
+    "expected": "abstain"
+  },
+  {
+    "id": "B1",
+    "company": "OVlOstklHGADyKIJOmQFEBnCztdTXToJ",
+    "question": "Is a 15% discount allowed?",
+    "expected": { "documentId": "sales-policy-OVlOstklHGADyKIJOmQFEBnCztdTXToJ", "line": 3 }
+  },
+  {
+    "id": "B2",
+    "company": "OVlOstklHGADyKIJOmQFEBnCztdTXToJ",
+    "question": "How long do I have to return a purchase?",
+    "expected": { "documentId": "sales-policy-OVlOstklHGADyKIJOmQFEBnCztdTXToJ", "line": 4 }
+  },
+  {
+    "id": "B3",
+    "company": "OVlOstklHGADyKIJOmQFEBnCztdTXToJ",
+    "question": "Can an opened item be returned?",
+    "expected": { "documentId": "sales-policy-OVlOstklHGADyKIJOmQFEBnCztdTXToJ", "line": 5 }
+  },
+  {
+    "id": "B4",
+    "company": "OVlOstklHGADyKIJOmQFEBnCztdTXToJ",
+    "question": "What are the credit terms?",
+    "expected": { "documentId": "sales-policy-OVlOstklHGADyKIJOmQFEBnCztdTXToJ", "line": 6 }
+  },
+  {
+    "id": "B5",
+    "company": "OVlOstklHGADyKIJOmQFEBnCztdTXToJ",
+    "question": "Is there a welcome discount for new customers?",
+    "expected": { "documentId": "sales-policy-OVlOstklHGADyKIJOmQFEBnCztdTXToJ", "line": 7 }
+  },
+  {
+    "id": "B6",
+    "company": "OVlOstklHGADyKIJOmQFEBnCztdTXToJ",
+    "question": "What is our data privacy policy?",
+    "expected": "abstain"
+  }
+]
