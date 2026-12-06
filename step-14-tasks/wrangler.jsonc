@@ -1,0 +1,60 @@
+{
+	"name": "learn-mcp-step-14",
+	"observability": {
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": true,
+			"persist": true
+		},
+		"traces": {
+			"enabled": false,
+			"head_sampling_rate": 1,
+			"persist": true
+		}
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-14.laiba-imran.workers.dev"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "SETTINGS",
+			"id": "4a6d9d714e8949668147a8f6392cfc13"
+		}
+	],
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	"main": "src/index.ts",
+	"version_metadata": {
+		"binding": "VERSION_METADATA"
+	},
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"compatibility_date": "2026-12-06",
+	"hyperdrive": [
+		{ "binding": "HYPERDRIVE", "id": "60369d4656cc4afa9c0acf19507bd8cb", "remote": true },
+		{ "binding": "HYPERDRIVE_ENTERPRISE", "id": "60369d4656cc4afa9c0acf19507bd8cb", "remote": true }
+	],
+	"durable_objects": {
+		"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-14-auth",
+			"database_id": "0601d1e6-d46a-46b4-9f73-a1710b7a72fc",
+			"migrations_dir": "migrations"
+		}
+	],
+	"workflows": [
+		{
+			"binding": "GENERATE_SALES_REPORT",
+			"name": "generate-sales-report-step14",
+			"class_name": "GenerateSalesReport"
+		}
+	]
+}
