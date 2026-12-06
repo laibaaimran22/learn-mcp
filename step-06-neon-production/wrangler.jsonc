@@ -1,0 +1,42 @@
+{
+	"name": "learn-mcp-step-06",
+	"observability": {
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": true,
+			"persist": true
+		},
+		"traces": {
+			"enabled": false,
+			"head_sampling_rate": 1,
+			"persist": true
+		}
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.laiba-imran.workers.dev"
+	},
+	"main": "src/index.ts",
+	"version_metadata": {
+		"binding": "VERSION_METADATA"
+	},
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"compatibility_date": "2026-12-03",
+	// Step 06 connects to Neon only through Hyperdrive, with query caching
+	// disabled: the caching-disabled flag matters here because the tenant comes
+	// from a transaction setting on the connection, and a cached answer could be
+	// served to a different company.
+	"hyperdrive": [
+		{ "binding": "HYPERDRIVE", "id": "b169ede2dd45426aac8375bbc87de778" }
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-06-auth",
+			"database_id": "53fa643c-2401-4835-abb4-c832f1106c11",
+			"migrations_dir": "migrations"
+		}
+	]
+}
