@@ -1,0 +1,40 @@
+BETTER_AUTH_SECRET=replace-with-a-random-32-byte-secret-for-local-development
+
+# Separate HMAC key (>=32 bytes) for sealing MCP confirmation requestState.
+# Must differ from BETTER_AUTH_SECRET. Rotate independently.
+CONFIRMATION_HMAC_SECRET=replace-with-a-different-random-32-byte-secret
+
+# Owner role on the Project B `step-13` branch (used for local dev). Used by migrations, seeding and the
+# RLS verification scripts. Never given to the Worker.
+MIGRATION_DATABASE_URL=
+
+# Owner role on the Step 13 production branch (migrations only), if one is created.
+# The local demo in this step uses the `step-13` branch above.
+PRODUCTION_MIGRATION_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/DATABASE?sslmode=require
+
+# Owner role on the step-07-enterprise branch (preserved, reused for enterprise tenants).
+ENTERPRISE_MIGRATION_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/DATABASE?sslmode=require
+
+# Created once by `npm run db:role`; the same connector password is used on
+# every branch because the role name is the same.
+CONNECTOR_DB_PASSWORD=
+
+# Written by `npm run db:connector-urls`. These are the only database values the
+# Worker is allowed to use, and they belong to the connector role, not the owner.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=
+PRODUCTION_CONNECTOR_DATABASE_URL=
+ENTERPRISE_CONNECTOR_DATABASE_URL=
+
+# Workers KV namespace for the company settings cache (binding: SETTINGS).
+# Create a NEW namespace for Step 13 (do not reuse Step 11's).
+STEP12_KV_NAMESPACE_ID=
+
+# Demo sign-in account used for the manual Claude/ChatGPT connector check.
+DEMO_ACCOUNT_PASSWORD=
+
+# Cloudflare account id used by npm run embed to call Workers AI.
+CLOUDFLARE_ACCOUNT_ID=
+
+# Workers AI API token for npm run embed (git-ignored; Wrangler ignores this name for deploys).
+WORKERS_AI_API_TOKEN=
