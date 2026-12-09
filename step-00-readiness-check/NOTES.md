@@ -29,5 +29,5 @@ Claude guided me through the readiness tasks step by step. I followed the instru
 ### Reflection
 
 - **What I learned:** I became familiar with the initial development environment and repository setup.
-- **What was difficult:** I did not face a major difficulty in this step.
+- **What was difficult:** I did not face a major difficulty in this step at first i was confused.
 - **What I want to learn next:** I want to become more independent with TypeScript and SQL instead of depending on AI explanations.
