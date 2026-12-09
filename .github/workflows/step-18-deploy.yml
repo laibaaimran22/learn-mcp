@@ -1,4 +1,4 @@
-name: step-18 deploy # ci
+name: step-18 deploy
 
 on:
   push:
@@ -77,7 +77,7 @@ jobs:
         run: npx wrangler deploy --env staging
 
   eval-staging:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANTHROPIC_API_KEY != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: deploy-staging
     runs-on: ubuntu-latest
     defaults:
@@ -97,6 +97,7 @@ jobs:
       - name: Install
         run: npm ci
       - name: Run evals against staging
+        if: ${{ secrets.ANTHROPIC_API_KEY != '' }}
         run: npm run evals
 
   deploy-production:
