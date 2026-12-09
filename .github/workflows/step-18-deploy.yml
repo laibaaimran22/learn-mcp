@@ -1,4 +1,4 @@
-name: step-18 deploy
+name: step-18 deploy # ci
 
 on:
   push:
