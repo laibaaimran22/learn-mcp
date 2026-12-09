@@ -73,6 +73,8 @@ jobs:
           cache-dependency-path: step-18-deploy-and-test/package-lock.json
       - name: Install
         run: npm ci
+      - name: Build widgets
+        run: npm run build:widgets
       - name: Deploy to staging
         run: npx wrangler deploy --env staging
 
@@ -124,5 +126,7 @@ jobs:
           cache-dependency-path: step-18-deploy-and-test/package-lock.json
       - name: Install
         run: npm ci
+      - name: Build widgets
+        run: npm run build:widgets
       - name: Deploy to production
         run: npx wrangler deploy --env production
