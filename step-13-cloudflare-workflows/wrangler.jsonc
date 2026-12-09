@@ -35,8 +35,8 @@
 	},
 	"compatibility_date": "2026-12-06",
 	"hyperdrive": [
-		{ "binding": "HYPERDRIVE", "id": "60369d4656cc4afa9c0acf19507bd8cb", "remote": true },
-		{ "binding": "HYPERDRIVE_ENTERPRISE", "id": "60369d4656cc4afa9c0acf19507bd8cb", "remote": true }
+		{ "binding": "HYPERDRIVE", "id": "b75b753c43cd49b6bf69eceb87e40e29", "remote": true },
+		{ "binding": "HYPERDRIVE_ENTERPRISE", "id": "b75b753c43cd49b6bf69eceb87e40e29", "remote": true }
 	],
 	"durable_objects": {
 		"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
