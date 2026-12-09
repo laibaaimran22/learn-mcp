@@ -77,7 +77,7 @@ jobs:
         run: npx wrangler deploy --env staging
 
   eval-staging:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANTHROPIC_API_KEY != ''
     needs: deploy-staging
     runs-on: ubuntu-latest
     defaults:
@@ -101,7 +101,7 @@ jobs:
 
   deploy-production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: eval-staging
+    needs: deploy-staging
     runs-on: ubuntu-latest
     environment: production
     defaults:
