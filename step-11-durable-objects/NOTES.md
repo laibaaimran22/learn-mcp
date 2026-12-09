@@ -26,16 +26,13 @@ Screenshots: `claude.png`, `claude2.png`, `chatgpt.png`, `chatgpt2.png`, `chatgp
 
 ## How I built and tested it
 
-I worked in my bootcamp Claude project thread and let Claude write the code; I reviewed each change before approving. Claude (and the terminal) ran the build, typecheck, the full Vitest suite (17 files, 139 tests), `verify:tools` (54/54, all rolled back), and the Wrangler dry-run. I reviewed the diff and the test output myself before committing.
+I let AI write the code; I reviewed each change before approving. ran the build, typecheck, the full Vitest suite (17 files, 139 tests), `verify:tools` (54/54, all rolled back), and the Wrangler dry-run. I reviewed the diff and the test output myself before committing.
 
-I deployed to my own Cloudflare account with `npm run deploy` and set `BETTER_AUTH_SECRET` as a secret with `wrangler secret put` (the value never went into chat or a tracked file). I created the D1 auth database, the KV namespace and the Hyperdrive config (caching disabled) for this step, seeded the Neon branch with `npm run db:seed`, and ran `verify:tools` against it.
+I deployed to my own Cloudflare account with `npm run deploy` and set `BETTER_AUTH_SECRET` as a secret with `wrangler secret put`. I created the D1 auth database, the KV namespace and the Hyperdrive config (caching disabled) for this step, seeded the Neon branch with `npm run db:seed`, and ran `verify:tools` against it.
 
 I then tested in both clients. In ChatGPT I built a draft over several messages (2 coffee, then 1 tea), viewed it, submitted it, and ran the rate-limit test: 20 writes succeeded and the 21st was rejected with `RATE_LIMITED` and "Try again in 29 seconds". In Claude I repeated the draft/submit flow successfully. Claude's rate-limit run was too slow to trigger the limit (about 4 seconds per call, so never 20 in one minute); that is a test-execution issue, not a server bug, and ChatGPT's run is the valid proof.
 
-## Practice
 
-Practice: 
-## Reflection
 
 ## Reflection
 
