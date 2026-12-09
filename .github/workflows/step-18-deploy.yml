@@ -97,8 +97,12 @@ jobs:
       - name: Install
         run: npm ci
       - name: Run evals against staging
-        if: ${{ secrets.ANTHROPIC_API_KEY != '' }}
-        run: npm run evals
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "ANTHROPIC_API_KEY not set; skipping evals."
+            exit 0
+          fi
+          npm run evals
 
   deploy-production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
