@@ -107,17 +107,11 @@ custom connector, so Step 12 replaced the Step 11 connector.
 5. "Disallowed operation" on first run (Better Auth `resources` at global scope) →
    cleaned `.wrangler/state`, re-ran migrations.
 
-## Client Limitations
-
-- Claude Free: one custom connector at a time.
-- ChatGPT custom MCP support depends on plan/workspace policy.
-- Tunnel URL dies with the process; use the deployed URL for anything persistent.
-- Hyperdrive drops recur after long dev-server runtime; restart when it happens.
 
 ## My Involvement and AI Assistance
 
 The queue producer, consumer, DLQ handler, idempotent writes and status tool were
-written with AI assistance; I didn't write the implementation from scratch.
+written with AI assistance.
 
 I personally created both queues + DLQ, the D1 database + migrations, the Hyperdrive
 config, cloned the Neon `step-12` branch + applied its migration, set the Worker
@@ -141,7 +135,4 @@ clients, and captured the screenshots.
 - **What I want to learn next:** Cloudflare Workflows (step 13) for ordered jobs
   with waits, and MCP Tasks (step 14) on top of them.
 
-## Practice questions
-
-Practice: (fill in your own answers before opening the answers in the README)
 
