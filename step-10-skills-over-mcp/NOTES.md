@@ -60,9 +60,6 @@ ChatGPT:
 - The monthly review actually pulled the playbook content through the skill resource, which was nice.
 - Still can't list skills on its own, so partial support.
 
-## Practice questions
-
-1 B, 2 C, 3 D, 4 B, 5 C, 6 A, 7 D, 8 B, 9 C, 10 A
 
 
 ## Project defence
