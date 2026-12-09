@@ -14,7 +14,7 @@ Result: 24 tests passed (24/24), 0 failed, exit 0 (Vitest v5.1.2, 43.44s, 5 test
 
 ## My Involvement and AI Assistance
 
-The implementation code for Better Auth, OAuth, organization authentication, MCP authentication and D1 migrations was written with AI assistance. I did not write the implementation from scratch.
+The implementation code for Better Auth, OAuth, organization authentication, MCP authentication and D1 migrations was written with AI. 
 
 I personally ran the required terminal commands and completed the relevant setup tasks through the Cloudflare dashboard in the browser. The D1 database configuration and migration process were completed with AI guidance.
 
