@@ -1,0 +1,69 @@
+{
+	"name": "learn-mcp-step-17",
+	"observability": {
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": true,
+			"persist": true
+		},
+		"traces": {
+			"enabled": false,
+			"head_sampling_rate": 1,
+			"persist": true
+		}
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-17.laibaaaimran.workers.dev"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "SETTINGS",
+			"id": "46eb6a37a8254c9795a245e6885d9235"
+		}
+	],
+	"queues": {
+		"producers": [
+			{ "queue": "learn-mcp-step-17-events", "binding": "EVENTS_QUEUE" }
+		],
+		"consumers": [
+			{ "queue": "learn-mcp-step-17-events", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "learn-mcp-step-17-events-dlq" },
+			{ "queue": "learn-mcp-step-17-events-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 0 }
+		]
+	},
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	"main": "src/index.ts",
+	"version_metadata": {
+		"binding": "VERSION_METADATA"
+	},
+	"alias": {
+		"zod/v4": "zod"
+	},
+	"compatibility_date": "2026-12-08",
+	"hyperdrive": [
+		{ "binding": "HYPERDRIVE", "id": "fdf2311239c84dab9e35488dbaacd5ed", "remote": true },
+		{ "binding": "HYPERDRIVE_ENTERPRISE", "id": "fdf2311239c84dab9e35488dbaacd5ed", "remote": true }
+	],
+	"durable_objects": {
+		"bindings": [{ "name": "USER_STATE", "class_name": "UserState" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-17-auth",
+			"database_id": "7a4f2862-6798-49f7-b6e5-fdfec04975ff",
+			"migrations_dir": "migrations"
+		}
+	],
+	"workflows": [
+		{
+			"binding": "GENERATE_SALES_REPORT",
+			"name": "generate-sales-report-step17",
+			"class_name": "GenerateSalesReport"
+		}
+	]
+}
