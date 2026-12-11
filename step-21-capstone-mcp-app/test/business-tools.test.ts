@@ -105,7 +105,7 @@ describe("Step 07 business tool payloads", () => {
   it("includes query rows and values in content as well as structuredContent", async () => {
     const rows = [{ month: "2025-01", revenue: "123.45" }];
     const { result, payload } = await callBusinessTool(
-      "answer_business_question",
+      "answer_inventory_question",
       { question: "monthly_revenue" },
       new FixtureDatabase([rows]),
     );
@@ -164,7 +164,7 @@ describe("Step 07 business tool payloads", () => {
       { bucket: "2025-02", revenue: "100.00", order_count: 1, units_sold: 1, total_groups: 12 },
     ];
     const { payload } = await callBusinessTool(
-      "get_stock_summary",
+      "get_inventory_summary",
       { groupBy: "month", limit: 2 },
       new FixtureDatabase([[], [{ plan_id: "free", name: "Free", monthly_limit: 100 }], groups]),
     );

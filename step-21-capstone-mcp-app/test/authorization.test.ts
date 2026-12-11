@@ -27,7 +27,7 @@ describe("Step 07 authorization", () => {
   });
 
   it("rejects unauthenticated business-tool requests before database access", async () => {
-    const response = await toolCall(undefined, "answer_business_question", {
+    const response = await toolCall(undefined, "answer_inventory_question", {
       question: "monthly_revenue",
     });
     expect(response.status).toBe(401);

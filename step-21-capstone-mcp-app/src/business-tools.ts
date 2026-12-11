@@ -57,6 +57,9 @@ import {
   SELECT_REPORT_SQL,
   INSERT_EVENT_OUTBOX_SQL,
   LIST_RECENT_EVENTS_SQL,
+  LIST_STOCK_LEVELS_SQL,
+  UPSERT_STOCK_LEVEL_SQL,
+  INSERT_RECEIVING_LOG_SQL,
 } from "./sql";
 import { enforceWriteRateLimit, userStateStub } from "./user-state";
 import { checkUsage, getCompanyPlan, getUsage, createCheckoutSession, recordCheckoutSession } from "./billing";
@@ -734,7 +737,7 @@ export function registerBusinessTools(
     "describe_schema",
     {
       description:
-        "Describe the fixed Step 06 sales tables, columns, and primary, foreign-key, and unique constraints. Does not return sales rows.",
+        "Describe the inventory and purchasing tables, columns, and primary, foreign-key, and unique constraints. Does not return data rows.",
       inputSchema: z.object({}),
       outputSchema: z.object({
         tables: rowsSchema,
@@ -767,10 +770,10 @@ export function registerBusinessTools(
   );
 
   server.registerTool(
-    "answer_business_question",
+    "answer_inventory_question",
     {
       description:
-        "Answer one of the ten fixed sales questions for the authenticated company. The server selects a parameterized query; arbitrary SQL is not accepted. Use this only when no widget tool fits; for dashboards and summaries, prefer get_sales_summary and list_orders, which render interactive widgets.",
+        "Answer an ad-hoc inventory or purchasing question not covered by the summary or list tools. The server selects a parameterized query; arbitrary SQL is not accepted. Prefer get_inventory_summary for top products, top suppliers, or monthly totals.",
       inputSchema: z.object({
         question: questionSchema.describe("Choose a supported business question."),
       }),
@@ -908,10 +911,10 @@ export function registerBusinessTools(
 
   registerAppTool(
     server,
-    "get_stock_summary",
+    "get_inventory_summary",
     {
       description:
-        "Summarize the authenticated company's sales by month, product or supplier, with an optional date range. Returns a bounded top-N list plus the total number of groups, so the model knows when it is truncated. Renders an interactive sales chart widget in the chat.",
+        "Summarize the authenticated company's inventory and purchasing activity by month, product or supplier, with an optional date range. Use this for top products, top suppliers, or monthly totals. Returns a bounded top-N list plus the total number of groups, so the model knows when it is truncated. Renders an interactive chart widget in the chat.",
       _meta: { ui: { resourceUri: "ui://widgets/sales-chart.html" } },
       inputSchema: z.object({
         groupBy: z.enum(["month", "product", "supplier"]).describe("How to group the totals."),
@@ -978,7 +981,7 @@ export function registerBusinessTools(
     "get_inventory_kpis",
     {
       description:
-        "Return key sales metrics for a period. Renders an interactive KPI card widget in the chat.",
+        "Return key inventory and purchasing metrics for a period. Renders an interactive KPI card widget in the chat.",
       _meta: { ui: { resourceUri: "ui://widgets/kpi-card.html" } },
       inputSchema: z.object({
         from: isoDateSchema.optional().describe("Earliest order date, inclusive (YYYY-MM-DD)."),
@@ -1045,7 +1048,7 @@ export function registerBusinessTools(
     "get_inventory_report",
     {
       description:
-        "Build a sales report for a period. Renders an interactive report widget in the chat.",
+        "Build an inventory and purchasing report for a period. Renders an interactive report widget in the chat.",
       _meta: { ui: { resourceUri: "ui://widgets/report.html" } },
       inputSchema: z.object({
         from: isoDateSchema.optional().describe("Earliest order date, inclusive (YYYY-MM-DD)."),
@@ -1097,6 +1100,115 @@ export function registerBusinessTools(
         return toolResult({ title, summary, items });
       } catch (error) {
         return failureResult(error, "QUERY_FAILED", "The report could not be built.");
+      }
+    },
+  );
+
+  // ---------------------------------------------------------------------------
+  // Inventory and purchasing additions (stock ledger + receiving workflow).
+  // ---------------------------------------------------------------------------
+
+  server.registerTool(
+    "list_stock_levels",
+    {
+      description:
+        "List the authenticated company's current on-hand stock per product from the stock ledger. Read-only.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({
+        levels: rowsSchema,
+        summary: z.string(),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async (_args, context) => {
+      const tenant = requireTenant(context, getAuthorizationContext);
+      const organizationId = tenant.orgId;
+      const database = createDatabaseClient(tenant.tier);
+      try {
+        const rows = await forTenant(database, organizationId, (client) =>
+          client.query(LIST_STOCK_LEVELS_SQL, [organizationId]),
+        );
+        return toolResult({
+          levels: rows,
+          summary: rows.length === 0 ? "No stock records yet." : `Returned ${rows.length} product(s).`,
+        });
+      } catch (error) {
+        return failureResult(error, "QUERY_FAILED", "The stock levels could not be read.");
+      }
+    },
+  );
+
+  server.registerTool(
+    "receive_stock",
+    {
+      description:
+        "WRITE OPERATION — records a receiving event: adds received quantity to a product's stock ledger and writes a receiving log row. Requires a valid confirmation token issued by the receiving form; nothing is saved without it.",
+
+      inputSchema: z.object({
+        productId: z.string().min(1).max(100).describe("An existing product of this company."),
+        quantity: z.number().int().min(1).max(100000).describe("Units received."),
+        supplierId: z.string().min(1).max(100).optional().describe("Supplier the stock came from."),
+        note: z.string().max(500).optional().describe("Optional note."),
+        confirmationToken: z
+          .string()
+          .min(1)
+          .max(4000)
+          .optional()
+          .describe("Issued by the receiving form after review. Never invent one."),
+      }),
+      outputSchema: z.object({
+        status: z.string(),
+        message: z.string(),
+        onHand: z.number().optional(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false },
+      scopeChallenge: allowWriteOrAdminScope,
+    },
+    async ({ productId, quantity, supplierId, note, confirmationToken }, context) => {
+      const rate = await enforceWriteRateLimit(context);
+      if (!rate.allowed) return rateLimitError(rate.retryAfterMs);
+
+      const { tenant, error: tenantError } = tenantOrError(context, getAuthorizationContext);
+      if (tenantError) return tenantError;
+      const organizationId = tenant.orgId;
+      const database = createDatabaseClient(tenant.tier);
+
+      try {
+        const productRows = await forTenant(database, organizationId, (client) =>
+          client.query(PRODUCTS_BY_IDS_SQL, [organizationId, [productId]]),
+        );
+        if (productRows.length === 0) {
+          return toolError("PRODUCT_NOT_FOUND", "No product with that ID exists in this company.");
+        }
+
+        if (confirmationToken === undefined) {
+          return toolResult({
+            status: "confirmation_required",
+            message: "Review the receiving entry in the form and click Confirm. Nothing has been saved yet.",
+          });
+        }
+
+        const result = await forTenant(database, organizationId, async (client) => {
+          const inserted = await client.query(INSERT_RECEIVING_LOG_SQL, [
+            organizationId,
+            productId,
+            supplierId ?? null,
+            quantity,
+            tenant.userId,
+            note ?? null,
+          ]);
+          const updated = await client.query(UPSERT_STOCK_LEVEL_SQL, [organizationId, productId, quantity]);
+          const onHand = updated.length > 0 ? Number(updated[0].on_hand) : quantity;
+          return { onHand };
+        });
+
+        return toolResult({
+          status: "received",
+          message: `Received ${quantity} unit(s) of ${productId}.`,
+          onHand: result.onHand,
+        });
+      } catch (error) {
+        return failureResult(error, "RECEIVE_FAILED", "The receiving event could not be recorded.");
       }
     },
   );

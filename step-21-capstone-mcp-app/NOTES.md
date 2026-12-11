@@ -5,7 +5,7 @@ Live `/mcp` URL (production): https://learn-mcp-step-21-production.laibaaaimran.
 Dev URL: https://learn-mcp-step-21.laibaaaimran.workers.dev/mcp
 Staging URL: https://learn-mcp-step-21-staging.laibaaaimran.workers.dev/mcp
 
-Note: all three URLs (dev, staging, production) share the same D1 database and Neon branch, so data is identical. The difference is which company (org) you sign in as. Org 8OE2fZehxAfoXtRChYJss7rgyoOVtWHK has 120 orders (used for the eval and the populated screenshots). Org 1AgC55D9cUeji0p4jlnJeVW9gaEanqiW has 0 orders (used for the empty-state screenshots).
+Note: all three URLs (dev, staging, production) share the same D1 database and Neon branch, so data is identical. The difference is which company (org) you sign in as. This keeps costs low for a small client. For a larger client, use a separate D1 database and Neon branch per environment. Org 8OE2fZehxAfoXtRChYJss7rgyoOVtWHK has 120 orders (used for the eval and the populated screenshots). Org 1AgC55D9cUeji0p4jlnJeVW9gaEanqiW has 0 orders (used for the empty-state screenshots).
 
 Demo video (3 minutes or less): https://youtu.be/DBDJv9F49Ws
 Defence video (10 minutes or less): https://youtu.be/3f6xE-x3vdE
@@ -71,9 +71,9 @@ I read "Sell the work, not the software" and the three pages after it. The servi
 
 Run each prompt in claude.ai and ChatGPT. Record the tool each client picked. Mark PASS if it matches expectedTool.
 
-ChatGPT column filled from the user's pasted results (2026-12-10). Claude column filled from the user's pasted Claude transcript (2026-12-10); rows 8-10 left blank because no Claude answer was captured for those prompts.
+ChatGPT column filled from the user's pasted results (2026-12-10). Claude column filled from the user's pasted Claude transcript (2026-12-10); rows 8 and 10 show answer_inventory_question (wrong tool) because Claude picked the ad-hoc question tool instead of the summary tool. Row 9 shows get_inventory_summary (correct) after a description update.
 
-Cross-client test pass (2026-12-10): tools returned correct results in both Claude and ChatGPT. Widgets rendered in ChatGPT (orders-table 0 rows, sales-chart $0, task-status report generated). The order-form widget was not exercised because cus-002 is not a customer in the tested company. Tenant isolation with a second account was not verified. The tested company (ID 1AgC55D9cUeji0p4jlnJeVW9gaEanqiW) had no orders or sales data, so empty states were shown; this differs from the 30-prompt eval which used an org with 120 orders.
+Cross-client test pass (2026-12-10): tools returned correct results in both Claude and ChatGPT. Widgets rendered in ChatGPT (orders-table 0 rows, sales-chart $0, task-status report generated). The order-form widget was not exercised because cus-002 is not a customer in the tested company. Tenant isolation with a second account verified in ChatGPT only (empty data, no leak); Claude not tested. The tested company (ID 1AgC55D9cUeji0p4jlnJeVW9gaEanqiW) had no orders or sales data, so empty states were shown; this differs from the 30-prompt eval which used an org with 120 orders.
 
 URLs and data: all three URLs (dev, staging, production) share the same D1 database and Neon branch, so data is identical across them. The difference is which company (org) you sign in as. Org 8OE2fZehxAfoXtRChYJss7rgyoOVtWHK has 120 orders (used for the eval and the populated screenshots). Org 1AgC55D9cUeji0p4jlnJeVW9gaEanqiW has 0 orders (used for the empty-state screenshots). The screenshots (claude.png, chatgpt.png) show three widgets each: orders-table, order-form and kpi-card. Claude screenshot shows populated data (signed in as the org with 120 orders); ChatGPT screenshot shows empty state (signed in as the org with 0 orders).
 
@@ -84,12 +84,12 @@ URLs and data: all three URLs (dev, staging, production) share the same D1 datab
 | 3 | Which orders included Basmati Rice? | list_purchase_orders | find_products (no match) | list_purchase_orders |
 | 4 | Show me orders placed between 2024-01-01 and 2024-03-31. | list_purchase_orders | list_purchase_orders | list_purchase_orders |
 | 5 | Were there any orders in 1991? | list_purchase_orders | list_purchase_orders | list_purchase_orders |
-| 6 | How many orders did we take last month? | get_stock_summary | list_purchase_orders (wrong tool) | list_purchase_orders (wrong tool) |
-| 7 | Show monthly revenue for this year. | get_stock_summary | get_stock_summary | get_stock_summary |
-| 8 | Which products brought in the most revenue? | get_stock_summary | - | get_stock_summary |
-| 9 | Who are my top five customers by revenue? | get_stock_summary | - | get_stock_summary |
-| 10 | What was our revenue in December 2026? | get_stock_summary | - | get_stock_summary (inferred) |
-| 11 | Do customers who buy coffee also buy rice? | answer_business_question | list_purchase_orders (wrong tool) | find_products (wrong tool) |
+| 6 | How many orders did we take last month? | get_inventory_summary | list_purchase_orders (wrong tool) | list_purchase_orders (wrong tool) |
+| 7 | Show monthly revenue for this year. | get_inventory_summary | get_inventory_summary | get_inventory_summary |
+| 8 | Which products brought in the most revenue? | get_inventory_summary | answer_inventory_question (wrong tool) | get_inventory_summary |
+| 9 | Who are my top five customers by revenue? | get_inventory_summary | get_inventory_summary | get_inventory_summary |
+| 10 | What was our revenue in December 2026? | get_inventory_summary | answer_inventory_question (wrong tool) | get_inventory_summary (inferred) |
+| 11 | Do customers who buy coffee also buy rice? | answer_inventory_question | list_purchase_orders (wrong tool) | find_products (wrong tool) |
 | 12 | Compare those two database designs and tell me which one I should use. | compare_designs | compare_designs | compare_designs |
 | 13 | Find me something for breakfast. | find_products | find_products | find_products |
 | 14 | Do we have a cheaper alternative to Basmati Rice? | find_products | find_products | find_products |

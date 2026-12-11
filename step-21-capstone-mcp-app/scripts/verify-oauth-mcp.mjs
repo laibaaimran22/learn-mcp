@@ -254,9 +254,9 @@ for (const uri of ["ui://widgets/orders-table.html", "ui://widgets/sales-chart.h
 const tools = (await mcp("tools/list")).json?.result?.tools ?? [];
 const byName = new Map(tools.map((t) => [t.name, t]));
 for (const [name, uri] of Object.entries({
-  list_orders: "ui://widgets/orders-table.html",
-  get_sales_summary: "ui://widgets/sales-chart.html",
-  create_order: "ui://widgets/order-form.html",
+  list_purchase_orders: "ui://widgets/orders-table.html",
+  get_inventory_summary: "ui://widgets/sales-chart.html",
+  create_purchase_order: "ui://widgets/order-form.html",
 })) {
   const metaUri = byName.get(name)?._meta?.ui?.resourceUri;
   check(`tools/list ${name} -> ${uri}`, metaUri === uri, metaUri ?? "(missing)");

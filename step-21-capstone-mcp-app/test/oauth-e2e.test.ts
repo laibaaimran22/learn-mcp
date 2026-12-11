@@ -374,7 +374,7 @@ describe("Step 07 local OAuth end-to-end", () => {
       const result = isRecord(toolsBody) && isRecord(toolsBody.result) ? toolsBody.result : undefined;
       expect(result?.tools).toEqual(expect.arrayContaining([
         expect.objectContaining({ name: "describe_schema" }),
-        expect.objectContaining({ name: "answer_business_question" }),
+        expect.objectContaining({ name: "answer_inventory_question" }),
         expect.objectContaining({ name: "compare_designs" }),
         expect.objectContaining({ name: "list_company_members" }),
       ]));

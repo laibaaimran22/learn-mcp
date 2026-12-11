@@ -586,3 +586,40 @@ WHERE org_id = $1
 ORDER BY created_at DESC
 LIMIT $2
 `;
+
+/** Stock ledger: $1 org. List on-hand quantity per product. */
+export const LIST_STOCK_LEVELS_SQL = `
+SELECT sl.product_id,
+       p.name AS product_name,
+       sl.on_hand,
+       sl.updated_at
+FROM public.stock_ledger AS sl
+JOIN public.products AS p
+  ON p.org_id = sl.org_id AND p.product_id = sl.product_id
+WHERE sl.org_id = $1
+ORDER BY p.name, sl.product_id
+`;
+
+/** Stock ledger: $1 org, $2 product id. */
+export const SELECT_STOCK_LEVEL_SQL = `
+SELECT on_hand
+FROM public.stock_ledger
+WHERE org_id = $1 AND product_id = $2
+`;
+
+/** Stock ledger upsert: $1 org, $2 product id, $3 quantity delta. */
+export const UPSERT_STOCK_LEVEL_SQL = `
+INSERT INTO public.stock_ledger (org_id, product_id, on_hand, updated_at)
+VALUES ($1, $2, $3, now())
+ON CONFLICT (org_id, product_id) DO UPDATE
+  SET on_hand = public.stock_ledger.on_hand + EXCLUDED.on_hand,
+      updated_at = now()
+RETURNING on_hand
+`;
+
+/** Receiving log insert: $1 org, $2 product id, $3 supplier id, $4 quantity, $5 received by, $6 note. */
+export const INSERT_RECEIVING_LOG_SQL = `
+INSERT INTO public.receiving_log (org_id, product_id, supplier_id, quantity, received_by, note)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, received_at
+`;

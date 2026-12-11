@@ -22,12 +22,12 @@ describe("Step 06 sales tools", () => {
       tools.filter(isRecord).map((tool) => [tool.name, tool]),
     );
     expect(toolByName.has("describe_schema")).toBe(true);
-    expect(toolByName.has("answer_business_question")).toBe(true);
+    expect(toolByName.has("answer_inventory_question")).toBe(true);
     expect(toolByName.has("compare_designs")).toBe(true);
     expect(toolByName.has("list_company_members")).toBe(true);
     expect([...toolByName.keys()].some((name) => String(name).includes("note"))).toBe(false);
 
-    for (const name of ["answer_business_question", "compare_designs"]) {
+    for (const name of ["answer_inventory_question", "compare_designs"]) {
       const tool = toolByName.get(name);
       if (!isRecord(tool) || !isRecord(tool.inputSchema) || !isRecord(tool.inputSchema.properties)) {
         throw new Error(`${name} did not expose a JSON input schema.`);

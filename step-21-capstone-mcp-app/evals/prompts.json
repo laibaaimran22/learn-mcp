@@ -1,78 +1,78 @@
 [
   {
     "id": "orders-recent",
-    "prompt": "Show me the most recent orders.",
+    "prompt": "Show me the most recent purchase orders.",
     "expectedTool": "list_purchase_orders",
     "expectedArgs": { "limit": 10 },
     "widget": "orders-table"
   },
   {
-    "id": "orders-by-customer",
-    "prompt": "List the orders for customer cus-002.",
+    "id": "orders-by-supplier",
+    "prompt": "List the purchase orders for supplier sup-002.",
     "expectedTool": "list_purchase_orders",
-    "expectedArgs": { "customerId": "cus-002" },
+    "expectedArgs": { "customerId": "sup-002" },
     "widget": "orders-table"
   },
   {
     "id": "orders-by-product",
-    "prompt": "Which orders included Basmati Rice?",
+    "prompt": "Which purchase orders included cleaning solution?",
     "expectedTool": "list_purchase_orders",
-    "expectedArgs": { "productId": "prod-rice" },
+    "expectedArgs": { "productId": "prod-clean" },
     "widget": "orders-table"
   },
   {
     "id": "orders-date-window",
-    "prompt": "Show me orders placed between 2024-01-01 and 2024-03-31.",
+    "prompt": "Show me purchase orders placed between 2024-01-01 and 2024-03-31.",
     "expectedTool": "list_purchase_orders",
     "expectedArgs": { "from": "2024-01-01", "to": "2024-03-31" },
     "widget": "orders-table"
   },
   {
     "id": "orders-empty-window",
-    "prompt": "Were there any orders in 1991?",
+    "prompt": "Were there any purchase orders in 1991?",
     "expectedTool": "list_purchase_orders",
     "expectedArgs": { "from": "1991-01-01", "to": "1991-12-31" },
     "widget": "orders-table"
   },
   {
-    "id": "orders-scale-display",
-    "prompt": "How many orders did we take last month?",
-    "expectedTool": "get_stock_summary",
+    "id": "inventory-scale-display",
+    "prompt": "How many units did we receive last month?",
+    "expectedTool": "get_inventory_summary",
     "expectedArgs": { "groupBy": "month" },
     "widget": "sales-chart"
   },
   {
     "id": "summary-by-month",
-    "prompt": "Show monthly revenue for this year.",
-    "expectedTool": "get_stock_summary",
+    "prompt": "Show monthly purchase totals for this year.",
+    "expectedTool": "get_inventory_summary",
     "expectedArgs": { "groupBy": "month" },
     "widget": "sales-chart"
   },
   {
     "id": "summary-by-product",
-    "prompt": "Which products brought in the most revenue?",
-    "expectedTool": "get_stock_summary",
+    "prompt": "Which products had the highest purchase value?",
+    "expectedTool": "get_inventory_summary",
     "expectedArgs": { "groupBy": "product" },
     "widget": "sales-chart"
   },
   {
-    "id": "summary-by-customer",
-    "prompt": "Who are my top five customers by revenue?",
-    "expectedTool": "get_stock_summary",
+    "id": "summary-by-supplier",
+    "prompt": "Who are my top five suppliers by purchase value?",
+    "expectedTool": "get_inventory_summary",
     "expectedArgs": { "groupBy": "supplier" },
     "widget": "sales-chart"
   },
   {
     "id": "summary-date-range",
-    "prompt": "What was our revenue in December 2026?",
-    "expectedTool": "get_stock_summary",
+    "prompt": "What was our purchase value in December 2026?",
+    "expectedTool": "get_inventory_summary",
     "expectedArgs": { "groupBy": "month", "from": "2026-12-01", "to": "2026-12-31" },
     "widget": "sales-chart"
   },
   {
-    "id": "business-question-adhoc",
-    "prompt": "Do customers who buy coffee also buy rice?",
-    "expectedTool": "answer_business_question",
+    "id": "inventory-question-adhoc",
+    "prompt": "Do suppliers who ship cleaning solution also ship paper towels?",
+    "expectedTool": "answer_inventory_question",
     "expectedArgs": {},
     "widget": null
   },
@@ -85,14 +85,14 @@
   },
   {
     "id": "products-search",
-    "prompt": "Find me something for breakfast.",
+    "prompt": "Find me a cleaning product.",
     "expectedTool": "find_products",
     "expectedArgs": {},
     "widget": null
   },
   {
     "id": "products-search-similar",
-    "prompt": "Do we have a cheaper alternative to Basmati Rice?",
+    "prompt": "Do we have a cheaper alternative to the premium cleaner?",
     "expectedTool": "find_products",
     "expectedArgs": {},
     "widget": null
@@ -106,7 +106,7 @@
   },
   {
     "id": "policy-refund",
-    "prompt": "What is our refund policy?",
+    "prompt": "What is our return policy?",
     "expectedTool": "search_supplier_terms",
     "expectedArgs": {},
     "widget": null
@@ -120,16 +120,30 @@
   },
   {
     "id": "order-create-simple",
-    "prompt": "Create an order for cus-002 for 2 units of prod-rice today.",
+    "prompt": "Create a purchase order for sup-002 for 2 units of prod-clean today.",
     "expectedTool": "create_purchase_order",
-    "expectedArgs": { "customerId": "cus-002" },
+    "expectedArgs": { "customerId": "sup-002" },
     "widget": "order-form"
   },
   {
+    "id": "stock-levels",
+    "prompt": "What is our current stock level for each product?",
+    "expectedTool": "list_stock_levels",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "stock-receive",
+    "prompt": "Receive 10 units of prod-clean from sup-002.",
+    "expectedTool": "receive_stock",
+    "expectedArgs": { "productId": "prod-clean", "quantity": 10 },
+    "widget": null
+  },
+  {
     "id": "order-draft-add",
-    "prompt": "Add 3 units of prod-flour to my draft order.",
+    "prompt": "Add 3 units of prod-paper to my draft order.",
     "expectedTool": "add_to_draft",
-    "expectedArgs": { "productId": "prod-flour", "quantity": 3 },
+    "expectedArgs": { "productId": "prod-paper", "quantity": 3 },
     "widget": "order-form"
   },
   {
@@ -155,14 +169,14 @@
   },
   {
     "id": "report-generate",
-    "prompt": "Generate a sales report for this quarter.",
+    "prompt": "Generate an inventory report for this quarter.",
     "expectedTool": "generate_inventory_report",
     "expectedArgs": {},
     "widget": "task-status"
   },
   {
     "id": "report-status",
-    "prompt": "Is the sales report finished yet?",
+    "prompt": "Is the inventory report finished yet?",
     "expectedTool": "get_report_status",
     "expectedArgs": {},
     "widget": "task-status"
@@ -190,14 +204,14 @@
   },
   {
     "id": "company-settings-read",
-    "prompt": "What is our monthly sales threshold set to?",
+    "prompt": "What is our monthly purchase threshold set to?",
     "expectedTool": "get_company_settings",
     "expectedArgs": {},
     "widget": null
   },
   {
     "id": "company-settings-write",
-    "prompt": "Set our monthly sales threshold to 50000.",
+    "prompt": "Set our monthly purchase threshold to 50000.",
     "expectedTool": "update_company_settings",
     "expectedArgs": {},
     "widget": null

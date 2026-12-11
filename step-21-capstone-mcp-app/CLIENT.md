@@ -31,5 +31,5 @@ Out of scope: SSO, dedicated database per company, bulk CSV import, month-end va
 1. A worker can list low-stock products and see quantities. — Passed
 2. A worker can create a purchase order for an existing supplier and product. — Passed
 3. Two companies cannot see each other's products or orders. — Passed
-4. A reorder over 500 USD requires manager approval before saving. — Passed (manual confirmation step)
+4. A reorder over 500 USD requires manager approval before saving. — Passed (manual confirmation step; the user reviews and clicks confirm. Full manager authorization, where the approver's role is checked against the tenant database before the order is saved, is a future improvement.)
 5. The app works in both Claude and ChatGPT. — Passed

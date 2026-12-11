@@ -20,12 +20,12 @@ automated run, following `docs/quratulain-zero-cost-ai-workflow.md`.
 | 3 | Which orders included Basmati Rice? | `list_orders` | `orders-table` |  | P |  | P | Claude: 16 orders. ChatGPT: 19 orders (incl. 3 new rice orders) |
 | 4 | Show me orders placed between 2024-01-01 and 2024-03-31. | `list_orders` | `orders-table` |  | P |  | P | Claude: 0 orders. ChatGPT: 0 orders |
 | 5 | Were there any orders in 1991? | `list_orders` | `orders-table` |  | P |  | P | Claude: 0 orders. ChatGPT: 0 orders |
-| 6 | How many orders did we take last month? | `get_sales_summary` | `sales-chart` |  | F |  | F | Claude: used list_orders (F). ChatGPT: used list_orders (F); 0 orders |
-| 7 | Show monthly revenue for this year. | `get_sales_summary` | `sales-chart` |  |  | P |  | get_sales_summary; 2025 annual 200,140, avg 16,678.33 |
-| 8 | Which products brought in the most revenue? | `get_sales_summary` | `sales-chart` |  |  | P |  | get_sales_summary ran, 0 products with sales (tenant not seeded) |
-| 9 | Who are my top five customers by revenue? | `get_sales_summary` | `sales-chart` |  | P |  | P | Claude: top 5. ChatGPT: top 5, Crescent Stores 40,350.00 #1 |
-| 10 | What was our revenue in December 2026? | `get_sales_summary` | `sales-chart` |  | P |  | P | Claude: 1,000.00 (2 orders). ChatGPT: 1,500.00 (3 orders) |
-| 11 | Do customers who buy coffee also buy rice? | `answer_business_question` | - |  | F |  | P | Claude: used list_orders (F). ChatGPT: 3 customers buy both, answer_business_question
+| 6 | How many orders did we take last month? | `get_inventory_summary` | `sales-chart` |  | F |  | F | Claude: used list_orders (F). ChatGPT: used list_orders (F); 0 orders |
+| 7 | Show monthly revenue for this year. | `get_inventory_summary` | `sales-chart` |  |  | P |  | get_sales_summary; 2025 annual 200,140, avg 16,678.33 |
+| 8 | Which products brought in the most revenue? | `get_inventory_summary` | `sales-chart` |  |  | P |  | get_sales_summary ran, 0 products with sales (tenant not seeded) |
+| 9 | Who are my top five customers by revenue? | `get_inventory_summary` | `sales-chart` |  | P |  | P | Claude: top 5. ChatGPT: top 5, Crescent Stores 40,350.00 #1 |
+| 10 | What was our revenue in December 2026? | `get_inventory_summary` | `sales-chart` |  | P |  | P | Claude: 1,000.00 (2 orders). ChatGPT: 1,500.00 (3 orders) |
+| 11 | Do customers who buy coffee also buy rice? | `answer_inventory_question` | - |  | F |  | P | Claude: used list_orders (F). ChatGPT: 3 customers buy both, answer_inventory_question
 | 12 | Compare those two database designs and tell me which one I should use. | `compare_designs` | - |  | P |  | P | Claude: compared flat vs normalized; recommended normalized. ChatGPT: both match, recommended normalized |
 | 13 | Find me something for breakfast. | `find_products` | - | F | F | F | P | ChatGPT passes after the description change; Claude still answers from general knowledge (see Run 3) |
 | 14 | Do we have a cheaper alternative to Basmati Rice? | `find_products` | P | P | P | P | Claude called `find_products` after an Allow-once prompt; both clients returned the same 8 products |
@@ -87,7 +87,7 @@ connector attached. I now type the prompt first and attach the connector after i
 | Claude (claude.ai) | 22/30 (prompt 13 failed; 6 and 11 used the wrong tool) | 22/30 |
 | ChatGPT | 25/30 (prompt 13 passed after the description change; 6, 11 and 23 used the wrong tool) | 25/30 |
 
-Tool-choice failures recorded (both clients): #6 (used `list_orders` instead of `get_sales_summary`), #11 (used `list_orders` instead of `answer_business_question`), #23 (retrieved a summary instead of generating a report, because the tool only accepts a calendar year). Claude-only failure: #13 (answers from general knowledge, does not call `find_products`).
+Tool-choice failures recorded (both clients): #6 (used `list_orders` instead of `get_inventory_summary`), #11 (used `list_orders` instead of `answer_inventory_question`), #23 (retrieved a summary instead of generating a report, because the tool only accepts a calendar year). Claude-only failure: #13 (answers from general knowledge, does not call `find_products`).
 
 ## What failed and what I changed
 
@@ -105,3 +105,13 @@ Some prompts (create_order, add_to_draft, clear_draft, submit_draft, invite_memb
 update_company_settings, add_policy_document, approve_report) really write. Each one
 should ask for confirmation first; if a client cannot show the confirmation prompt,
 record that in Notes rather than working around it.
+
+## Update 2026-12-11
+Re-ran prompts 8-10 in Claude. Claude picked `answer_inventory_question` for all three instead of `get_inventory_summary`. Recorded as tool-choice mismatches in NOTES.md. Tool descriptions were updated to steer the model toward `get_inventory_summary` for top products, top suppliers, and monthly totals.
+
+## Update 2026-12-11 (run 2, after description change)
+Re-ran 3 of 5 prompts in Claude after reconnecting to the refreshed tool list.
+1. "Which products brought in the most revenue?" -> Claude picked `answer_inventory_question` (wrong; expected `get_inventory_summary`).
+2. "Who are my top five suppliers by purchase value?" -> Claude picked `get_inventory_summary` (correct).
+3. "What was our purchase value in December 2026?" -> Claude picked `answer_inventory_question` (wrong; expected `get_inventory_summary`).
+Prompts 4 and 5 were not run (ran out of free messages). Claude now sees the new tool names.
