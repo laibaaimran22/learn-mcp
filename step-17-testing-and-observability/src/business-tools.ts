@@ -1906,7 +1906,7 @@ export function registerBusinessTools(
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
         console.error({ event: "report_start_failed", tool: "generate_sales_report", detail });
-        return failureResult(error, "REPORT_START_FAILED", `The report could not be started: ${detail}`);
+        return failureResult(error, "REPORT_START_FAILED", "The report could not be started.");
       }
     },
   );
@@ -1954,7 +1954,7 @@ export function registerBusinessTools(
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
         console.error({ event: "report_start_failed", tool: "start_sales_report", detail });
-        return failureResult(error, "REPORT_START_FAILED", `The report could not be started: ${detail}`);
+        return failureResult(error, "REPORT_START_FAILED", "The report could not be started.");
       }
     },
   );
