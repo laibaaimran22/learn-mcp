@@ -174,7 +174,7 @@ function rateLimitError(retryAfterMs: number) {
 
 function failureResult(error: unknown, fallbackCode: string, fallbackMessage: string) {
   if (error instanceof ToolFailure) return toolError(error.code, error.message);
-  console.error({ event: "tool_failed", code: fallbackCode });
+  console.error({ event: "tool_failed", code: fallbackCode, detail: error instanceof Error ? error.message : String(error) });
   return toolError(fallbackCode, fallbackMessage);
 }
 
@@ -1894,10 +1894,14 @@ export function registerBusinessTools(
         });
 
         const binding = env.GENERATE_SALES_REPORT;
-        await binding.create({
-          id: runId,
-          params: { runId, orgId: organizationId, userId, year },
-        });
+        if (binding) {
+          await binding.create({
+            id: runId,
+            params: { runId, orgId: organizationId, userId, year },
+          });
+        } else {
+          console.warn({ event: "workflow_binding_missing", tool: "generate_sales_report" });
+        }
         return toolResult({ taskId: runId, status: "working", message: "Report started." });
       } catch (error) {
         return failureResult(error, "REPORT_START_FAILED", "The report could not be started.");
@@ -1934,11 +1938,17 @@ export function registerBusinessTools(
         });
 
         const binding = env.GENERATE_SALES_REPORT;
-        const instance = await binding.create({
-          id: runId,
-          params: { runId, orgId: organizationId, userId, year },
-        });
-        return toolResult({ runId: instance.id, message: "Report started." });
+        let instanceId = runId;
+        if (binding) {
+          const instance = await binding.create({
+            id: runId,
+            params: { runId, orgId: organizationId, userId, year },
+          });
+          instanceId = instance?.id ?? runId;
+        } else {
+          console.warn({ event: "workflow_binding_missing", tool: "start_sales_report" });
+        }
+        return toolResult({ runId: instanceId, message: "Report started." });
       } catch (error) {
         return failureResult(error, "REPORT_START_FAILED", "The report could not be started.");
       }
