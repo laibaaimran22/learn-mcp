@@ -1940,13 +1940,13 @@ export function registerBusinessTools(
         });
 
         const binding = env.GENERATE_SALES_REPORT;
-        let instanceId = runId;
+        let instanceId: string = runId;
         if (binding) {
           const instance = await binding.create({
             id: runId,
             params: { runId, orgId: organizationId, userId, year },
           });
-          instanceId = instance?.id ?? runId;
+          instanceId = (instance?.id ?? runId) as string;
         } else {
           console.warn({ event: "workflow_binding_missing", tool: "start_sales_report" });
         }

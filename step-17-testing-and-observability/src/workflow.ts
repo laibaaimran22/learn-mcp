@@ -31,7 +31,7 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
 
     // Step 1: ensure a report row exists (idempotent).
     await step.do("create-report-row", async () => {
-      const db = createDatabase("shared");
+      const db = createDatabase("shared", this.env);
       await forTenant(db, orgId, async (client) => {
         await client.query(INSERT_REPORT_SQL, [runId, orgId, userId, year]);
       });
@@ -40,7 +40,7 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
 
     // Step 2: read a year of sales data in pages and compute the summary.
     const summary = await step.do("compute-summary", async () => {
-      const db = createDatabase("shared");
+      const db = createDatabase("shared", this.env);
       return forTenant(db, orgId, async (client) => {
         const orders = await client.query(
           `SELECT o.order_id, o.customer_id, o.order_date,
@@ -117,7 +117,7 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
     const large = (summary as SalesSummary).totals.orders > 100;
     if (large) {
       await step.do("mark-input-required", async () => {
-        const db = createDatabase("shared");
+        const db = createDatabase("shared", this.env);
         await forTenant(db, orgId, async (client) => {
           await client.query(UPDATE_REPORT_STATUS_SQL, [
             "input_required",
@@ -137,7 +137,7 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
       const confirmed = confirmation.payload?.confirmed === true;
       if (!confirmed) {
         await step.do("cancel-after-decline", async () => {
-          const db = createDatabase("shared");
+          const db = createDatabase("shared", this.env);
           await forTenant(db, orgId, async (client) => {
             await client.query(UPDATE_REPORT_STATUS_SQL, [
               "cancelled",
@@ -154,7 +154,7 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
 
     // Step 3: save the finished report (idempotent).
     await step.do("save-report", async () => {
-      const db = createDatabase("shared");
+      const db = createDatabase("shared", this.env);
       await forTenant(db, orgId, async (client) => {
         await client.query(UPDATE_REPORT_STATUS_SQL, [
           "awaiting_approval",
@@ -177,7 +177,7 @@ export class GenerateSalesReport extends WorkflowEntrypoint<Env, ReportParams> {
 
     // Step 6: re-check authority at run time, then publish.
     await step.do("publish-report", async () => {
-      const db = createDatabase("shared");
+      const db = createDatabase("shared", this.env);
       // Re-check authority at run time: the approver must still be a current
       // member with an approving role, and the report must still be awaiting
       // approval. Never trust the role captured when the work began.

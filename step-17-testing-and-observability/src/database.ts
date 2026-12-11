@@ -27,9 +27,10 @@ export function hyperdriveBindingName(tier: TenantTier): "HYPERDRIVE" | "HYPERDR
  * Nothing here is a Neon URL: Hyperdrive owns the real credentials, and this
  * Worker only ever sees the pooled, caching-disabled endpoint.
  */
-export function resolveConnectionString(tier: TenantTier = "shared"): string {
+export function resolveConnectionString(tier: TenantTier = "shared", overrideEnv?: any): string {
   const bindingName = hyperdriveBindingName(tier);
-  const binding: unknown = env[bindingName];
+  const source = overrideEnv ?? env;
+  const binding: unknown = source?.[bindingName];
   if (
     typeof binding !== "object" ||
     binding === null ||
@@ -98,6 +99,6 @@ class HyperdriveDatabase implements TenantDatabase {
  * Opens the database for a tier. The tier always comes from the verified
  * tenant context, so a request cannot choose its own database.
  */
-export function createDatabase(tier: TenantTier = "shared"): TenantDatabase {
-  return new HyperdriveDatabase(resolveConnectionString(tier));
+export function createDatabase(tier: TenantTier = "shared", overrideEnv?: any): TenantDatabase {
+  return new HyperdriveDatabase(resolveConnectionString(tier, overrideEnv));
 }
