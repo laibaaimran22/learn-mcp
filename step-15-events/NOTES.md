@@ -116,4 +116,4 @@ Want to understand transactional outbox and Queue implementation in more depth, 
 
 ## Project defence
 
-**Defence video:** [MY INPUT REQUIRED — record up to 5 minutes (it works, one tool end to end, one tenant-isolation decision, one change you made) and paste the link here]
+**Defence video:** https://youtu.be/LV3PyR_uIJc

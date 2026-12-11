@@ -6,7 +6,7 @@
 
 `https://learn-mcp-step-20-production.laibaaaimran.workers.dev/mcp`
 
-Status: Deployed to dev, staging and production. Tests pass (24 files, 183 tests). Architecture check passes. Cross-client screenshots saved as `claude.png` and `chatgpt.png`. Defence video pending.
+Status: Deployed to dev, staging and production. Tests pass (24 files, 183 tests). Architecture check passes (billing.ts uses tenantKeyForOrganization; upgrade_plan has scopeChallenge). Cross-client screenshots saved as `claude.png` and `chatgpt.png`. Defence video pending.
 
 Defence video status: Will record after completing the project.
 

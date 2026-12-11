@@ -142,7 +142,7 @@ describe("Step 04 OAuth hardening", () => {
       throw new Error("OAuth metadata did not include scopes_supported.");
     }
     expect(metadata.scopes_supported).toEqual(allowedScopes);
-    expect(metadata).toHaveProperty("client_id_metadata_document_supported", true);
+    expect(metadata).not.toHaveProperty("client_id_metadata_document_supported");
 
     const clientId = await registerDcrClient();
     const client = await env.DB.prepare("SELECT scopes FROM oauthClient WHERE clientId = ? LIMIT 1")

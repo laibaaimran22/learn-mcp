@@ -11,13 +11,21 @@ import { Client } from "pg";
  * Exits non-zero on the first failing check so a scripted run cannot be missed.
  * It prints counts and codes only, never a row.
  */
-const ownerUrl = process.env.MIGRATION_DATABASE_URL;
-const connectorUrl = process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE;
+// `--staging` runs the same matrix against the staging branch, which is how
+// staging proves tenant isolation before each production release.
+const staging = process.argv.includes("--staging");
+const ownerUrl = staging ? process.env.STAGING_MIGRATION_DATABASE_URL : process.env.MIGRATION_DATABASE_URL;
+const connectorUrl = staging
+  ? process.env.STAGING_CONNECTOR_DATABASE_URL
+  : process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE;
+const branch = staging ? "staging" : "dev";
 
-if (!ownerUrl?.trim()) throw new Error("MIGRATION_DATABASE_URL is required.");
+if (!ownerUrl?.trim()) throw new Error(`${staging ? "STAGING_MIGRATION_DATABASE_URL" : "MIGRATION_DATABASE_URL"} is required.`);
 if (!connectorUrl?.trim()) {
   throw new Error(
-    "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE is required (connector role, dev branch).",
+    staging
+      ? "STAGING_CONNECTOR_DATABASE_URL is required (connector role, staging branch)."
+      : "CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE is required (connector role, dev branch).",
   );
 }
 
@@ -381,4 +389,4 @@ if (failures.length > 0) {
   console.error(`Failed: ${failures.join("; ")}`);
   process.exit(1);
 }
-console.log("RLS matrix: all checks passed.");
+console.log(`RLS matrix (${branch} branch): all checks passed.`);

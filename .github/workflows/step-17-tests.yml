@@ -1,0 +1,40 @@
+name: step-17 tests
+
+on:
+  push:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17-tests.yml"
+  pull_request:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    env:
+      # Test-only placeholders. The suite runs in the Workers runtime against a
+      # fake database; no real secret, database or Cloudflare binding is used.
+      BETTER_AUTH_SECRET: ci-test-secret-not-a-real-value
+      CONFIRMATION_HMAC_SECRET: ci-test-confirmation-secret-not-real
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Widgets, tests (includes the cross-tenant suite)
+        run: npm test
+
+      - name: Architecture check
+        run: npm run check:architecture

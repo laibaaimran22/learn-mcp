@@ -1110,6 +1110,7 @@ export function registerBusinessTools(
         plan: z.enum(["pro", "team"]).describe("The plan to upgrade to."),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false },
+      scopeChallenge: allowWriteOrAdminScope,
     },
     async ({ plan }, context) => {
       const tenant = requireTenant(context, getAuthorizationContext);

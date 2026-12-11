@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "npm run build:widgets && wrangler deploy",
+    "deploy:staging": "npm run build:widgets && wrangler deploy --env staging",
+    "deploy:production": "npm run build:widgets && wrangler deploy --env production",
     "typecheck": "wrangler types && tsc",
     "build:widgets": "node scripts/build-widgets.mjs",
     "test": "npm run build:widgets && vitest run",
@@ -25,6 +27,7 @@
     "db:role:enterprise": "node --env-file-if-exists=.dev.vars scripts/create-connector-role.mjs --enterprise",
     "db:connector-urls": "node --env-file-if-exists=.dev.vars scripts/build-connector-urls.mjs",
     "verify:rls": "node --env-file-if-exists=.dev.vars scripts/verify-rls.mjs",
+    "verify:rls:staging": "node --env-file-if-exists=.dev.vars scripts/verify-rls.mjs --staging",
     "verify:tools": "node --env-file-if-exists=.dev.vars scripts/verify-tools.mjs",
     "check:architecture": "node scripts/check-architecture.mjs"
   },

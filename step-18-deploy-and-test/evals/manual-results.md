@@ -1,4 +1,4 @@
-# Manual eval results — Step 17
+# Manual eval results — Step 18
 
 Why manual: I have no Anthropic API key or credits, so `npm run evals` (the
 choice-only eval through the Claude API) costs money I am not spending. The

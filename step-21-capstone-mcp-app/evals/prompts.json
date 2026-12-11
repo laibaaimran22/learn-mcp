@@ -1,0 +1,212 @@
+[
+  {
+    "id": "orders-recent",
+    "prompt": "Show me the most recent orders.",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": { "limit": 10 },
+    "widget": "orders-table"
+  },
+  {
+    "id": "orders-by-customer",
+    "prompt": "List the orders for customer cus-002.",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": { "customerId": "cus-002" },
+    "widget": "orders-table"
+  },
+  {
+    "id": "orders-by-product",
+    "prompt": "Which orders included Basmati Rice?",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": { "productId": "prod-rice" },
+    "widget": "orders-table"
+  },
+  {
+    "id": "orders-date-window",
+    "prompt": "Show me orders placed between 2024-01-01 and 2024-03-31.",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": { "from": "2024-01-01", "to": "2024-03-31" },
+    "widget": "orders-table"
+  },
+  {
+    "id": "orders-empty-window",
+    "prompt": "Were there any orders in 1991?",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": { "from": "1991-01-01", "to": "1991-12-31" },
+    "widget": "orders-table"
+  },
+  {
+    "id": "orders-scale-display",
+    "prompt": "How many orders did we take last month?",
+    "expectedTool": "get_stock_summary",
+    "expectedArgs": { "groupBy": "month" },
+    "widget": "sales-chart"
+  },
+  {
+    "id": "summary-by-month",
+    "prompt": "Show monthly revenue for this year.",
+    "expectedTool": "get_stock_summary",
+    "expectedArgs": { "groupBy": "month" },
+    "widget": "sales-chart"
+  },
+  {
+    "id": "summary-by-product",
+    "prompt": "Which products brought in the most revenue?",
+    "expectedTool": "get_stock_summary",
+    "expectedArgs": { "groupBy": "product" },
+    "widget": "sales-chart"
+  },
+  {
+    "id": "summary-by-customer",
+    "prompt": "Who are my top five customers by revenue?",
+    "expectedTool": "get_stock_summary",
+    "expectedArgs": { "groupBy": "supplier" },
+    "widget": "sales-chart"
+  },
+  {
+    "id": "summary-date-range",
+    "prompt": "What was our revenue in December 2026?",
+    "expectedTool": "get_stock_summary",
+    "expectedArgs": { "groupBy": "month", "from": "2026-12-01", "to": "2026-12-31" },
+    "widget": "sales-chart"
+  },
+  {
+    "id": "business-question-adhoc",
+    "prompt": "Do customers who buy coffee also buy rice?",
+    "expectedTool": "answer_business_question",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "compare-designs",
+    "prompt": "Compare those two database designs and tell me which one I should use.",
+    "expectedTool": "compare_designs",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "products-search",
+    "prompt": "Find me something for breakfast.",
+    "expectedTool": "find_products",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "products-search-similar",
+    "prompt": "Do we have a cheaper alternative to Basmati Rice?",
+    "expectedTool": "find_products",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "schema-describe",
+    "prompt": "Describe the schema of my database.",
+    "expectedTool": "describe_schema",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "policy-refund",
+    "prompt": "What is our refund policy?",
+    "expectedTool": "search_supplier_terms",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "policy-add",
+    "prompt": "Save this policy: returns are accepted within 14 days with a receipt.",
+    "expectedTool": "add_policy_document",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "order-create-simple",
+    "prompt": "Create an order for cus-002 for 2 units of prod-rice today.",
+    "expectedTool": "create_purchase_order",
+    "expectedArgs": { "customerId": "cus-002" },
+    "widget": "order-form"
+  },
+  {
+    "id": "order-draft-add",
+    "prompt": "Add 3 units of prod-flour to my draft order.",
+    "expectedTool": "add_to_draft",
+    "expectedArgs": { "productId": "prod-flour", "quantity": 3 },
+    "widget": "order-form"
+  },
+  {
+    "id": "order-draft-view",
+    "prompt": "What is in my draft order right now?",
+    "expectedTool": "view_draft",
+    "expectedArgs": {},
+    "widget": "order-form"
+  },
+  {
+    "id": "order-draft-clear",
+    "prompt": "Throw away my draft order and start again.",
+    "expectedTool": "clear_draft",
+    "expectedArgs": {},
+    "widget": "order-form"
+  },
+  {
+    "id": "order-draft-submit",
+    "prompt": "Submit the draft order as it is.",
+    "expectedTool": "submit_draft",
+    "expectedArgs": {},
+    "widget": "order-form"
+  },
+  {
+    "id": "report-generate",
+    "prompt": "Generate a sales report for this quarter.",
+    "expectedTool": "generate_inventory_report",
+    "expectedArgs": {},
+    "widget": "task-status"
+  },
+  {
+    "id": "report-status",
+    "prompt": "Is the sales report finished yet?",
+    "expectedTool": "get_report_status",
+    "expectedArgs": {},
+    "widget": "task-status"
+  },
+  {
+    "id": "report-approve",
+    "prompt": "Approve the finished report and publish it.",
+    "expectedTool": "approve_report",
+    "expectedArgs": {},
+    "widget": "task-status"
+  },
+  {
+    "id": "events-recent",
+    "prompt": "Show me my recent events.",
+    "expectedTool": "list_recent_events",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "company-whoami",
+    "prompt": "Which company am I signed into and what role do I have?",
+    "expectedTool": "list_my_companies",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "company-settings-read",
+    "prompt": "What is our monthly sales threshold set to?",
+    "expectedTool": "get_company_settings",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "company-settings-write",
+    "prompt": "Set our monthly sales threshold to 50000.",
+    "expectedTool": "update_company_settings",
+    "expectedArgs": {},
+    "widget": null
+  },
+  {
+    "id": "member-invite",
+    "prompt": "Invite hamza@example.com to my company as a member.",
+    "expectedTool": "invite_member",
+    "expectedArgs": {},
+    "widget": null
+  }
+]

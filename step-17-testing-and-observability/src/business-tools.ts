@@ -3,7 +3,6 @@ import { requireScopes } from "@modelcontextprotocol/server";
 import type { ScopeChallengeHandler } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
-import { withAudit } from "./audit";
 import {
   BUSINESS_QUESTIONS,
   answerBusinessQuestion,

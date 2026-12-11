@@ -22,7 +22,7 @@ I tested the email and OAuth connection flows, including the connection process 
 
 I shared the errors with ChatGPT and Claude and followed their suggested fixes. After applying the fixes, I continued testing the authentication flow.
 
-The five-minute project defence video is still pending.
+The five-minute project defence video is available here: https://youtu.be/BiW-la9TtA0
 
 ### Reflection
 

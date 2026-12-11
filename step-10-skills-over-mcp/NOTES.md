@@ -33,7 +33,7 @@ For the digest I first returned a bare hex string and the client showed no skill
 
 - `npm run typecheck` — passes.
 - `npm run build:widgets` — 3 widgets built.
-- `npm test` — 92 tests, 90 passed. The 2 failures are older auth tests (`oauth-e2e` "consents, issues a code..." and `member-administration` "removes a member by email..."), they look like timing/flakiness on my machine, not step 10. There was also one vitest-pool timeout warning.
+- `npm test` — 14 files, 120 tests, all passed (exit 0).
 
 New tests in `test/skills/tenant-isolation.test.ts`:
 
@@ -64,7 +64,7 @@ ChatGPT:
 
 ## Project defence
 
-Video link: (to add after I record it)
+Video link: https://youtu.be/cNhCp4DpDmY
 
 ## Reflection
 

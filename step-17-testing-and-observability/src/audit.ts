@@ -15,6 +15,62 @@ export interface AuditEntry {
   detail?: string;
 }
 
+type AuditResult = AuditEntry["result"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/** Reads the verified company and user from the MCP server context. */
+function auditIdentity(context: unknown): { orgId?: string; userId?: string } {
+  if (!isRecord(context)) return {};
+  const http = isRecord(context.http) ? context.http : undefined;
+  const authInfo = http && isRecord(http.authInfo)
+    ? http.authInfo
+    : isRecord(context.authInfo)
+      ? context.authInfo
+      : undefined;
+  const extra = authInfo && isRecord(authInfo.extra) ? authInfo.extra : undefined;
+  const authorizationContext =
+    extra && isRecord(extra.authorizationContext) ? extra.authorizationContext : undefined;
+
+  return {
+    orgId: typeof authorizationContext?.organizationId === "string"
+      ? authorizationContext.organizationId
+      : undefined,
+    userId: typeof authorizationContext?.userId === "string"
+      ? authorizationContext.userId
+      : undefined,
+  };
+}
+
+/**
+ * Tool handlers report expected failures as results, not exceptions. Read the
+ * result so an error is not logged as `ok`.
+ */
+function auditOutcome(value: unknown): { result: AuditResult; detail?: string } {
+  if (!isRecord(value)) return { result: "ok" };
+
+  const structured = isRecord(value.structuredContent) ? value.structuredContent : undefined;
+  if (structured?.status === "confirmation_required") {
+    return {
+      result: "confirmation_required",
+      detail: typeof structured.message === "string" ? structured.message : undefined,
+    };
+  }
+
+  if (value.isError === true) {
+    const code = typeof structured?.error === "string" ? structured.error : "TOOL_ERROR";
+    const message = typeof structured?.message === "string" ? structured.message : code;
+    return {
+      result: code === "FORBIDDEN" ? "denied" : "error",
+      detail: message,
+    };
+  }
+
+  return { result: "ok" };
+}
+
 export function audit(entry: AuditEntry): void {
   // Avoid logging any field that could carry a secret or PII.
   const safe: Record<string, unknown> = {
@@ -31,25 +87,25 @@ export function audit(entry: AuditEntry): void {
   console.log(JSON.stringify(safe));
 }
 
-
 export async function withAudit<T>(
   tool: string,
-  context: any,
+  context: unknown,
   fn: () => Promise<T>,
 ): Promise<T> {
   const start = Date.now();
-  const orgId =
-    typeof context?.http?.authInfo?.extra?.authorizationContext?.organizationId === "string"
-      ? context.http.authInfo.extra.authorizationContext.organizationId
-      : undefined;
-  const userId =
-    typeof context?.http?.authInfo?.extra?.authorizationContext?.userId === "string"
-      ? context.http.authInfo.extra.authorizationContext.userId
-      : undefined;
+  const { orgId, userId } = auditIdentity(context);
   try {
-    const result = await fn();
-    audit({ tool, orgId, userId, result: "ok", durationMs: Date.now() - start });
-    return result;
+    const value = await fn();
+    const outcome = auditOutcome(value);
+    audit({
+      tool,
+      orgId,
+      userId,
+      result: outcome.result,
+      durationMs: Date.now() - start,
+      detail: outcome.detail,
+    });
+    return value;
   } catch (error) {
     audit({
       tool,

@@ -134,7 +134,10 @@ describe("Step 11 draft tools", () => {
       { customerId: "cust-1", orderDate: today(), productId: "prod-1", quantity: 2 },
       alice,
     );
-    const submitted = await call("submit_draft", {}, alice);
+    const review = await call("submit_draft", {}, alice);
+    const confirmationToken = review.payload.requestState as string;
+    expect(typeof confirmationToken).toBe("string");
+    const submitted = await call("submit_draft", { confirmationToken }, alice);
 
     expect(submitted.isError).toBe(false);
     expect(submitted.payload.status).toBe("submitted");
@@ -158,7 +161,9 @@ describe("Step 11 draft tools", () => {
       { customerId: "cust-missing", orderDate: today(), productId: "prod-1", quantity: 1 },
       alice,
     );
-    const submitted = await call("submit_draft", {}, alice);
+    const review = await call("submit_draft", {}, alice);
+    const confirmationToken = review.payload.requestState as string;
+    const submitted = await call("submit_draft", { confirmationToken }, alice);
 
     expect(submitted.isError).toBe(true);
     expect(submitted.payload.error).toBe("CUSTOMER_NOT_FOUND");
@@ -175,6 +180,25 @@ describe("Step 11 draft tools", () => {
 
     expect(submitted.isError).toBe(true);
     expect(submitted.payload.error).toBe("EMPTY_DRAFT");
+  });
+
+  it("refuses submit_draft with a forged confirmation token and writes nothing", async () => {
+    const database = new RecordingDatabase();
+    const { call } = harness(database);
+    const alice = authz("forged-submit");
+
+    await call(
+      "add_to_draft",
+      { customerId: "cust-1", orderDate: today(), productId: "prod-1", quantity: 1 },
+      alice,
+    );
+    const submitted = await call("submit_draft", { confirmationToken: "forged.token" }, alice);
+
+    expect(submitted.isError).toBe(true);
+    expect(submitted.payload.error).toBe("CONFIRMATION_INVALID");
+    expect(
+      database.queries.some((query) => query.statement.includes("INSERT INTO public.orders")),
+    ).toBe(false);
   });
 
   it("clears the draft on request and then shows none", async () => {

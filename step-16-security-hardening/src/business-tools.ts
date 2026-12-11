@@ -1795,19 +1795,28 @@ export function registerBusinessTools(
     "submit_draft",
     {
       description:
-        "Saves the signed-in user's draft order to Neon as a real order, then clears the draft. Idempotent: a retry after a network error does not create a second order. Nothing is saved if the draft is empty, the customer is missing, or a product is missing.",
-      inputSchema: z.object({}),
+        "Saves the signed-in user's draft order to Neon as a real order, then clears the draft. Call it WITHOUT confirmationToken first: it returns a sealed confirmation token and saves nothing. Call it again with that token to save the order. Idempotent: a retry after a network error does not create a second order. Nothing is saved if the draft is empty, the customer is missing, or a product is missing.",
+      inputSchema: z.object({
+        confirmationToken: z
+          .string()
+          .optional()
+          .describe(
+            "Sealed confirmation token from a previous submit_draft call. Omit to request confirmation.",
+          ),
+      }),
       outputSchema: z.object({
-        status: z.enum(["submitted", "already_submitted"]),
-        orderId: z.string(),
-        orderDate: z.string(),
-        lineCount: z.number(),
-        total: z.string(),
+        status: z.enum(["confirmation_required", "submitted", "already_submitted"]),
+        message: z.string().optional(),
+        requestState: z.string().optional(),
+        orderId: z.string().optional(),
+        orderDate: z.string().optional(),
+        lineCount: z.number().optional(),
+        total: z.string().optional(),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       scopeChallenge: requireScopes("mcp:write"),
     },
-    async (_args, context) => {
+    async ({ confirmationToken }, context) => {
       const rate = await enforceWriteRateLimit(context);
       if (!rate.allowed) return rateLimitError(rate.retryAfterMs);
 
@@ -1818,6 +1827,22 @@ export function registerBusinessTools(
       const draft = await stub.getDraft();
       if (!draft || draft.items.length === 0) {
         return toolError("EMPTY_DRAFT", "There is no draft order to submit. Add items with add_to_draft first.");
+      }
+
+      const confirmationArgs = { draftId: draft.draftId };
+      if (!confirmationToken) {
+        return confirmationRequiredResult(
+          context,
+          "submit_draft",
+          confirmationArgs,
+          `This will save draft ${draft.draftId} (${draft.items.length} line(s)) as a real order in Neon and clear the draft. To confirm, call submit_draft again with confirmationToken set to the requestState value in this result.`,
+        );
+      }
+
+      try {
+        await verifyConfirmation(context, confirmationToken, "submit_draft", confirmationArgs);
+      } catch {
+        return toolError("CONFIRMATION_INVALID", "The confirmation is not valid, expired, or already used.");
       }
 
       // Deterministic from the draft, so a retry conflicts instead of writing
@@ -1984,15 +2009,23 @@ export function registerBusinessTools(
         "WRITE OPERATION — admin only. Sends the approval event that lets a finished report's final publish step run. Authority is re-checked at run time.",
       inputSchema: z.object({
         runId: z.string().min(1).describe("Run ID returned by start_sales_report"),
+        confirmationToken: z
+          .string()
+          .optional()
+          .describe(
+            "Sealed confirmation token from a previous approve_report call. Omit to request confirmation.",
+          ),
       }),
       outputSchema: z.object({
-        runId: z.string(),
-        message: z.string(),
+        status: z.string().optional(),
+        runId: z.string().optional(),
+        message: z.string().optional(),
+        requestState: z.string().optional(),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
       scopeChallenge: requireScopes("mcp:admin"),
     },
-    async ({ runId }, context) => {
+    async ({ runId, confirmationToken }, context) => {
       // Authority check: only admins may approve.
       const authContext = getAuthorizationContext(context);
       // Re-check membership/role right before acting.
@@ -2005,6 +2038,22 @@ export function registerBusinessTools(
       if (tenantError) return tenantError;
       const organizationId = tenant.orgId;
       const userId = tenant.userId ?? "";
+
+      const confirmationArgs = { runId };
+      if (!confirmationToken) {
+        return confirmationRequiredResult(
+          context,
+          "approve_report",
+          confirmationArgs,
+          `This will approve report ${runId} and let its final publish step run. To confirm, call approve_report again with the same runId and confirmationToken set to the requestState value in this result.`,
+        );
+      }
+
+      try {
+        await verifyConfirmation(context, confirmationToken, "approve_report", confirmationArgs);
+      } catch {
+        return toolError("CONFIRMATION_INVALID", "The confirmation is not valid, expired, or already used.");
+      }
 
       try {
         const db = createDatabaseClient(tenant.tier);

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { forTenant } from "./tenant";
+import { forTenant, tenantKeyForOrganization } from "./tenant";
 import type { TenantDatabase } from "./tenant";
 import type { DatabaseClient } from "./database";
 
@@ -43,7 +43,7 @@ export async function checkUsage(
   limit: number,
 ): Promise<{ allowed: boolean; count: number; limit: number }> {
   try {
-    const stub = env.USAGE_COUNTER.getByName(`org:${orgId}`);
+    const stub = env.USAGE_COUNTER.getByName(tenantKeyForOrganization(orgId));
     return await stub.tryIncrement(currentPeriod(), limit);
   } catch {
     return { allowed: true, count: 0, limit };
@@ -52,7 +52,7 @@ export async function checkUsage(
 
 export async function getUsage(orgId: string): Promise<number> {
   try {
-    const stub = env.USAGE_COUNTER.getByName(`org:${orgId}`);
+    const stub = env.USAGE_COUNTER.getByName(tenantKeyForOrganization(orgId));
     return await stub.getCount(currentPeriod());
   } catch {
     return 0;

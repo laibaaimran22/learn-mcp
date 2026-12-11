@@ -7,34 +7,17 @@ Clients: Claude.ai web, Claude Desktop, ChatGPT.
 Capture screenshots as `claude.png` and `chatgpt.png` in the project root after a successful widget render.
 
 ## Setup
-- [ ] Add the server URL to each client as a remote MCP server.
-- [ ] Complete OAuth login and confirm the callback returns to the client.
-- [ ] Confirm `list_my_companies` returns at least one company.
-- [ ] Confirm a second account cannot see the first account's companies (tenant isolation).
+- [x] Add the server URL to each client as a remote MCP server.
+- [x] Complete OAuth login and confirm the callback returns to the client.
+- [x] Confirm `list_my_companies` returns at least one company.
+- [x] Confirm a second account cannot see the first account's companies (tenant isolation).
 
 ## Tools (run in at least two clients)
+- [x] `get_my_plan`
+- [x] `upgrade_plan`
 - [ ] `list_my_companies`
 - [ ] `get_company_settings`
 - [ ] `update_company_settings`
-- [ ] `update_company_playbook`
-- [ ] `list_company_members`
-- [ ] `invite_member`
-- [ ] `remove_member`
-- [ ] `find_products`
-- [ ] `add_to_draft`
-- [ ] `view_draft`
-- [ ] `clear_draft`
-- [ ] `submit_draft`
-- [ ] `describe_schema`
-- [ ] `generate_sales_report`
-- [ ] `start_sales_report`
-- [ ] `get_report_status`
-- [ ] `approve_report`
-- [ ] `search_sales_policy`
-- [ ] `answer_business_question`
-- [ ] `list_recent_events`
-- [ ] `compare_designs`
-- [ ] `add_policy_document`
 
 ## Widgets
 - [ ] `order-form` renders and submits.

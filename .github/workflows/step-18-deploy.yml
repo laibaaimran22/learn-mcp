@@ -98,17 +98,57 @@ jobs:
           cache-dependency-path: step-18-deploy-and-test/package-lock.json
       - name: Install
         run: npm ci
-      - name: Run evals against staging
+      - name: Check eval secrets
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "ANTHROPIC_API_KEY not set; skipping evals."
-            exit 0
+            echo "::error::ANTHROPIC_API_KEY is not set. The eval must run and pass before production."
+            exit 1
           fi
-          npm run evals
+          if [ -z "$EVAL_MCP_TOKEN" ]; then
+            echo "::error::EVAL_MCP_TOKEN is not set, so the eval cannot read tools/list from staging."
+            exit 1
+          fi
+      - name: Run evals against staging
+        run: npm run evals
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-staging
+          path: step-18-deploy-and-test/evals/results.json
+
+  isolation-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      STAGING_MIGRATION_DATABASE_URL: ${{ secrets.STAGING_MIGRATION_DATABASE_URL }}
+      STAGING_CONNECTOR_DATABASE_URL: ${{ secrets.STAGING_CONNECTOR_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Cross-tenant suite
+        run: npx vitest run test/tenancy test/isolation.test.ts
+      - name: Tenant isolation matrix against staging
+        run: |
+          if [ -z "$STAGING_MIGRATION_DATABASE_URL" ] || [ -z "$STAGING_CONNECTOR_DATABASE_URL" ]; then
+            echo "::error::Staging database secrets are not set, so isolation cannot be checked against staging."
+            exit 1
+          fi
+          npm run verify:rls:staging
 
   deploy-production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: deploy-staging
+    needs: [deploy-staging, eval-staging, isolation-staging]
     runs-on: ubuntu-latest
     environment: production
     defaults:

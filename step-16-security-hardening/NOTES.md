@@ -4,7 +4,7 @@ Live MCP URL: https://learn-mcp-step-16.laibaaaimran.workers.dev/mcp
 
 ## Status
 
-Deployed and tested in both Claude and ChatGPT. Unauthenticated `/mcp` returns `401` with `WWW-Authenticate`. Worker version `4fa96585-a5d5-452a-b1b2-cb01bd66ec70`, deployed 2026-12-08. Hyperdrive `e4d45aa58c8c4418b723eb124aff6175`, caching disabled, bound as `HYPERDRIVE`/`HYPERDRIVE_ENTERPRISE`. Auth data in D1 from earlier steps; per-user state in Durable Objects. Secrets `BETTER_AUTH_SECRET` and `CONFIRMATION_HMAC_SECRET` set as Worker secrets, not committed.
+Deployed and tested in both Claude and ChatGPT. Unauthenticated `/mcp` returns `401` with `WWW-Authenticate`. Worker version `285a889d-c0da-4e18-8d3c-8c45fdd4abdd`, deployed 2026-12-10. Hyperdrive `e4d45aa58c8c4418b723eb124aff6175`, caching disabled, bound as `HYPERDRIVE`/`HYPERDRIVE_ENTERPRISE`. Auth data in D1 from earlier steps; per-user state in Durable Objects. Secrets `BETTER_AUTH_SECRET` and `CONFIRMATION_HMAC_SECRET` set as Worker secrets, not committed.
 
 Screenshots: `claude.png`, `claude2.png`, `chatgpt.png`, `chatgpt2.png`, `chatgpt3.png`, `chatgpt4.png`.
 
@@ -43,11 +43,11 @@ Signed-in user from another company trying to read/write my company's data; mali
 | 11 | Rate-limit abuse | Per-user Durable Object counter (20 writes per minute) | `test/durable/user-state.test.ts` |
 | 12 | Leaky caches across tenants | `cacheScope: "private"` on company-dependent reads | `test/skills/tenant-isolation.test.ts` |
 
-Destructive tools needing approval: `remove_member`, `clear_draft`, `submit_draft`, `create_order`, `approve_report`. Confirmation tokens expire after 5 minutes and are single use.
+Destructive tools needing approval: `remove_member`, `submit_draft`, `create_order`, `approve_report`. `clear_draft` only clears the user's own draft and changes no business data, so it does not ask for confirmation. Confirmation tokens expire after 5 minutes and are single use.
 
 ## Infrastructure
 
-1. Worker version `4fa96585-a5d5-452a-b1b2-cb01bd66ec70`, deployed 2026-12-08.
+1. Worker version `285a889d-c0da-4e18-8d3c-8c45fdd4abdd`, deployed 2026-12-10.
 2. Hyperdrive `e4d45aa58c8c4418b723eb124aff6175`, caching disabled, bound as `HYPERDRIVE`/`HYPERDRIVE_ENTERPRISE`.
 3. Neon existing branch reused; no schema changes needed for this step.
 4. D1 authentication database from earlier steps reused.
@@ -57,7 +57,7 @@ Destructive tools needing approval: `remove_member`, `clear_draft`, `submit_draf
 
 | Check | Result |
 |---|---|
-| `npm test` | 169 of 169 tests passed. |
+| `npm test` | 170 of 170 tests passed. |
 | Architecture check | Passed. |
 | Unauthenticated deployed `/mcp` | Returned `401` with `WWW-Authenticate`. |
 | Local `wrangler.jsonc` Hyperdrive | Matches deployed binding `e4d45aa58c8c4418b723eb124aff6175`. |

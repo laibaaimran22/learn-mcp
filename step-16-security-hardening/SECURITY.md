@@ -49,5 +49,5 @@
 
 ## Notes
 - Audit logs are structured JSON lines in Workers logs; no separate audit table or migration is used.
-- Destructive tools: `remove_member`, `clear_draft`, `submit_draft`, `create_order` (already confirmed), `approve_report`.
+- Destructive tools needing confirmation: `remove_member`, `submit_draft`, `create_order`, `approve_report`. `clear_draft` only clears the user's own draft and changes no business data, so it does not ask for confirmation.
 - Confirmation tokens expire after 5 minutes and are single-use.

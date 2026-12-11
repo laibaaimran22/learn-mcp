@@ -619,10 +619,32 @@ function getAuthorizationContext(context: unknown): AuthorizationContext {
   return authorizationContext as AuthorizationContext;
 }
 
+/**
+ * Wraps every tool registered on this server with the audit logger. The MCP
+ * Apps `registerAppTool` helper calls `server.registerTool`, so this also
+ * covers the widget tools.
+ */
+function installToolAudit(server: McpServer): void {
+  const registerTool = server.registerTool.bind(server) as (...args: unknown[]) => unknown;
+  server.registerTool = ((name: string, config: unknown, handler: (...args: unknown[]) => unknown) =>
+    registerTool(name, config, (args: unknown, context: unknown) =>
+      withAudit(name, context, async () => handler(args, context)),
+    )) as unknown as typeof server.registerTool;
+}
+
+/** Wraps one task request handler with the same audit record. */
+function audited<TArgs, TContext, TResult>(
+  name: string,
+  handler: (args: TArgs, context: TContext) => Promise<TResult>,
+): (args: TArgs, context: TContext) => Promise<TResult> {
+  return (args, context) => withAudit(name, context, () => handler(args, context));
+}
+
 export function createServer(options?: { createDatabase?: (tier: "shared" | "enterprise") => TenantDatabase; workflow?: any }) {
   const dbFactory = options?.createDatabase ?? createDatabase;
   const workflowBinding = options && "workflow" in options ? options.workflow : env.GENERATE_SALES_REPORT;
   const server = new McpServer({ name: "learn-mcp-step-17", version: "1.0.0" });
+  installToolAudit(server);
 
   server.registerTool(
     "list_company_members",
@@ -715,7 +737,7 @@ export function createServer(options?: { createDatabase?: (tier: "shared" | "ent
         }),
       }),
     },
-    async ({ taskId }, ctx) => {
+    audited("tasks/get", async ({ taskId }, ctx) => {
       const authCtx = getAuthorizationContext(ctx);
       const orgId = authCtx.organizationId;
       const tier = authCtx.tier;
@@ -760,7 +782,7 @@ export function createServer(options?: { createDatabase?: (tier: "shared" | "ent
           pollInterval: 2000,
         },
       };
-    },
+    }),
   );
 
   server.server.setRequestHandler(
@@ -769,7 +791,7 @@ export function createServer(options?: { createDatabase?: (tier: "shared" | "ent
       params: z.object({ taskId: z.string().min(1) }),
       result: z.object({}),
     },
-    async ({ taskId }, ctx) => {
+    audited("tasks/cancel", async ({ taskId }, ctx) => {
       const authCtx = getAuthorizationContext(ctx);
       const orgId = authCtx.organizationId;
       const tier = authCtx.tier;
@@ -794,7 +816,7 @@ export function createServer(options?: { createDatabase?: (tier: "shared" | "ent
         await client.query(UPDATE_REPORT_STATUS_SQL, ["cancelled", JSON.stringify({ cancelled: true }), taskId, orgId]);
       });
       return {};
-    },
+    }),
   );
 
   server.server.setRequestHandler(
@@ -806,7 +828,7 @@ export function createServer(options?: { createDatabase?: (tier: "shared" | "ent
       }),
       result: z.object({}),
     },
-    async ({ taskId, inputResponses }, ctx) => {
+    audited("tasks/update", async ({ taskId, inputResponses }, ctx) => {
       const authCtx = getAuthorizationContext(ctx);
       const orgId = authCtx.organizationId;
       const userId = authCtx.userId;
@@ -882,7 +904,7 @@ export function createServer(options?: { createDatabase?: (tier: "shared" | "ent
         });
       }
       return {};
-    },
+    }),
   );
 
   server.server.setRequestHandler(
@@ -901,7 +923,7 @@ export function createServer(options?: { createDatabase?: (tier: "shared" | "ent
         nextCursor: z.string().optional(),
       }),
     },
-    async (_params, ctx) => {
+    audited("tasks/list", async (_params, ctx) => {
       const authCtx = getAuthorizationContext(ctx);
       const orgId = authCtx.organizationId;
       const tier = authCtx.tier;
@@ -916,7 +938,7 @@ export function createServer(options?: { createDatabase?: (tier: "shared" | "ent
         lastUpdatedAt: String(row.updated_at ?? new Date().toISOString()),
       }));
       return { tasks, nextCursor: undefined };
-    },
+    }),
   );
 
   // Attach the Skills over MCP extension (shared + per-company skills).

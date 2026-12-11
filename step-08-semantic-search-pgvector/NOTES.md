@@ -84,7 +84,7 @@ Automated checks:
 
 ## My Involvement and AI Assistance
 
-Implementation (pgvector migration, embedding helpers, search tools, retrieval eval script) written with AI. I used AI to understand pgvector, HNSW indexes and cosine distance. I personally applied migrations to all three Neon branches, ran embedding script with Workers AI, ran retrieval eval (10/10 found, 2/2 abstain). Tested search in both Claude and ChatGPT using two test accounts (Company A shared tier, Company B enterprise tier); verified results scoped per company and abstention for off-topic questions. During verification, found `verify:tools` initially failed because connector check did not supply a dummy vector for new semantic-search statements; fixed check and re-ran to 54/54 passed. The five-minute project defence video is still pending.
+Implementation (pgvector migration, embedding helpers, search tools, retrieval eval script) written with AI.I personally applied migrations to all three Neon branches, ran embedding script with Workers AI, ran retrieval eval (10/10 found, 2/2 abstain). Tested search in both Claude and ChatGPT using two test accounts (Company A shared tier, Company B enterprise tier); verified results scoped per company and abstention for off-topic questions. During verification, found `verify:tools` initially failed because connector check did not supply a dummy vector for new semantic-search statements; fixed check and re-ran to 54/54 passed. The five-minute project defence video is available here: https://youtu.be/OJU9xTbR5Dk
 
 ## Reflection
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { audit, withAudit } from "../src/audit";
 
-describe("Step 16 audit logging", () => {
+describe("Step 17 audit logging", () => {
   it("audit() emits a JSON line with safe fields only", () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
@@ -89,6 +89,22 @@ describe("Step 16 audit logging", () => {
       expect(parsed.result).toBe("error");
       expect(parsed.tool).toBe("failing_tool");
       expect(parsed.detail).toBe("boom");
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+
+  it("withAudit() records a returned tool error instead of ok", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await withAudit("returned_error", {}, async () => ({
+        isError: true,
+        structuredContent: { error: "QUERY_FAILED", message: "The query failed." },
+      }));
+      expect(logSpy).toHaveBeenCalledTimes(1);
+      const parsed = JSON.parse(String(logSpy.mock.calls[0][0]));
+      expect(parsed.result).toBe("error");
+      expect(parsed.detail).toBe("The query failed.");
     } finally {
       logSpy.mockRestore();
     }

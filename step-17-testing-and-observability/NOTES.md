@@ -6,7 +6,7 @@
 
 `https://learn-mcp-step-17.laibaaaimran.workers.dev/mcp`
 
-**Status: Deployed. Tests and the architecture check pass. Retrieval eval 10/10 top-3 and 2/2 abstain. Manual pass complete: 30 prompts run in both Claude and ChatGPT, results in `evals/manual-results.md`. Screenshots recorded (`claude.png`, `chatgpt.png`).**
+**Status: Deployed. Tests and the architecture check pass. Retrieval eval 10/10 top-3 and 2/2 abstain. Manual pass: Claude re-run on 2026-12-10 with 26/30 recorded; ChatGPT results are from 2026-12-09. Results in `evals/manual-results.md`. Screenshots recorded (`claude.png`, `chatgpt.png`).**
 
 My Step 17 MCP server is deployed at the endpoint above. An unauthenticated request to `/mcp` returns `401` with a `WWW-Authenticate` header.
 
@@ -37,7 +37,7 @@ This step is about proof: how I know the server still behaves after a change, an
 
 I worked on three things.
 
-**Tests.** The suite runs in the Workers runtime with `@cloudflare/vitest-pool-workers`, so the code runs where it will run in production. It covers tool logic with a fake database, the tool calls over MCP, cross-tenant isolation, confirmations, input validation and the Durable Object behaviour. `scripts/verify-tools.mjs` separately runs the real SQL against the dev branch as the connector role, inside a transaction that is always rolled back.
+**Tests.** The suite runs in the Workers runtime with `@cloudflare/vitest-pool-workers`, so the code runs where it will run in production. It covers tool logic with a fake database, the tool calls over MCP, cross-tenant isolation, confirmations, input validation, audit logging and the Durable Object behaviour. `scripts/verify-tools.mjs` separately runs the real SQL against the dev branch as the connector role, inside a transaction that is always rolled back.
 
 **Evals.** `evals/retrieval.json` holds retrieval questions with the document and line each should return, and `npm run eval:retrieval` scores the search. `evals/prompts.json` holds 30 realistic prompts from a sales manager and staff, each with the tool, arguments and widget it should choose, and `npm run evals` runs the choice-only half through the Claude API without executing any tool. The manual pass in Claude and ChatGPT covers arguments in practice and the widgets.
 
@@ -61,7 +61,7 @@ The check also fails when the folder is missing, empty or unparseable, so a brok
 
 | Check | Result |
 |---|---|
-| `npm test` | 183 of 183 tests passed. |
+| `npm test` | 185 of 185 tests passed (including an audit integration test over MCP). |
 | `npm run check:architecture` | Passed on the current source. |
 | Unauthenticated deployed `/mcp` | `401` with `WWW-Authenticate`. |
 | Local `wrangler.jsonc` Hyperdrive | Matches the deployed `fdf2311239c84dab9e35488dbaacd5ed`. |
@@ -87,26 +87,29 @@ I do not have an Anthropic API key or credits, so I did not run the automated ch
 
 Instead I did the manual pass that `docs/quratulain-zero-cost-ai-workflow.md` describes: the same 30 prompts, typed into claude.ai and ChatGPT, with the chosen tool and widget recorded. The reason is the missing credits, and the results are in `evals/manual-results.md`.
 
-Manual pass complete (30 prompts in each client). Results are in `evals/manual-results.md`. Claude tool-choice passes: 22 of 30 (failures: #6, #11, #23). ChatGPT tool-choice passes: 25 of 30 (failures: #6, #11, #23). Prompt 13 still fails in Claude (answers from general knowledge, does not call `find_products`).
+Claude re-run on 2026-12-10. Results are in `evals/manual-results.md`. Claude now has 27 recorded passes; #6, #11 and #23 fail. Prompt #2 is now recorded (list_orders, 23 orders for cus-002). Prompt 13 now passes in Claude with a catalogue answer. ChatGPT results are from the 2026-12-09 run: 25/30 recorded, with #6, #11 and #23 recorded as failures. Do not change a ChatGPT failure to a pass because Claude now passes; re-run that prompt in ChatGPT first.
 
 ### The manual pass in both clients
 
-Full results for all 30 prompts are in `evals/manual-results.md`. Summary for the 8 prompts listed here:
+Full results for all 30 prompts are in `evals/manual-results.md`. Claude re-run on 2026-12-10 recorded these new results:
 
 | # | Prompt | Expected tool | Claude | ChatGPT |
 |---|---|---|---|---|
-| 1 | Show me the most recent orders. | `list_orders` | P | P |
-| 2 | Which products brought in the most revenue? | `get_sales_summary` | - | P |
-| 3 | Describe the schema of my database. | `describe_schema` | - | P |
-| 4 | What is our refund policy? | `search_sales_policy` | - | P |
-| 5 | Create an order for cus-002 for 2 units of prod-rice today. | `create_order` | P | P |
-| 6 | Generate a sales report for this quarter. | `generate_sales_report` | F | F |
-| 7 | Which company am I signed into and what role do I have? | `list_my_companies` | - | P |
-| 8 | Show me my recent events. | `list_recent_events` | - | P |
+| 7 | Show monthly revenue for this year. | `get_sales_summary` | P | P |
+| 8 | Which products brought in the most revenue? | `get_sales_summary` | P | P |
+| 13 | Find me something for breakfast. | `find_products` | P | P |
+| 15 | Describe the schema of my database. | `describe_schema` | P | P |
+| 16 | What is our refund policy? | `search_sales_policy` | P | P |
+| 23 | Generate a sales report for this quarter. | `generate_sales_report` | F (`get_sales_summary`) | F |
+| 26 | Show me my recent events. | `list_recent_events` | P | P |
+| 27 | Which company am I signed into and what role do I have? | `list_my_companies` | P | P |
+| 28 | What is our monthly sales threshold set to? | `get_company_settings` | P | P |
 
-(`-` means not run in that client; Claude ran the 19 new prompts, ChatGPT ran all 30.)
+Prompt #2 is now recorded (list_orders, 23 orders for cus-002). No new answer was recorded for prompt 11, so #11 keeps its earlier failure. ChatGPT was not re-run on 2026-12-10; its results are from 2026-12-09. Re-run any ChatGPT `F` before changing it to `P`.
 
-Tool-choice failures recorded: #6 and #11 in both clients (used `list_orders` instead of the expected tool), and #23 in both clients (retrieved a summary instead of generating a report, because the tool only accepts a calendar year).
+I will re-run all 30 prompts in both Claude and ChatGPT after I submit the hackathon, and update `evals/manual-results.md` with the new first-pass and final results.
+
+Recorded tool-choice failures: #6 and #11 in both clients (used `list_orders` instead of the expected tool), and #23 in both clients (retrieved a summary instead of generating a report, because the tool only accepts a calendar year).
 
 ## Testing in Claude and ChatGPT
 
