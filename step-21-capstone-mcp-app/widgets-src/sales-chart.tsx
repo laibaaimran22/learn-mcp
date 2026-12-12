@@ -57,7 +57,7 @@ function SalesChart() {
   }
 
   if (groups.length === 0) {
-    return <p className="empty">No stock data.</p>;
+    return <p className="empty">No sales data.</p>;
   }
 
   const maxVal = Math.max(...groups.map((g) => Number(g.revenue ?? 0)));

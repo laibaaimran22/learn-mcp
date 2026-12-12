@@ -263,18 +263,18 @@ for (const [name, uri] of Object.entries({
 }
 
 if (process.env.STEP09_CALL_LIST_ORDERS === "1") {
-  const call = await mcp("tools/call", { name: "list_orders", arguments: {} });
+  const call = await mcp("tools/call", { name: "list_purchase_orders", arguments: {} });
   const result = call.json?.result ?? {};
   const structured = result.structuredContent ?? {};
   const arrayKey = Object.keys(structured).find((key) => Array.isArray(structured[key]));
   const rows = arrayKey ? structured[arrayKey] : [];
-  console.log(`list_orders (deployed MCP): status=${call.status} rows=${rows.length}${arrayKey ? ` (${arrayKey})` : ""}`);
+  console.log(`list_purchase_orders (deployed MCP): status=${call.status} rows=${rows.length}${arrayKey ? ` (${arrayKey})` : ""}`);
   if (rows[0]) console.log(`first row: order_id=${rows[0].order_id} date=${rows[0].order_date} customer=${rows[0].supplier_name} total=${rows[0].order_total}`);
 }
 
 if (process.env.STEP09_CHECK_ORDER_REVIEW === "1") {
   const review = await mcp("tools/call", {
-    name: "create_order",
+    name: "create_purchase_order",
     arguments: {
       customerId: "cus-001",
       orderDate: new Date().toISOString().slice(0, 10),
@@ -285,16 +285,16 @@ if (process.env.STEP09_CHECK_ORDER_REVIEW === "1") {
   const structured = result.structuredContent ?? {};
   const token = result._meta?.confirmationToken;
   console.log(
-    `create_order (no token): http=${review.status} isError=${!!result.isError} resultStatus=${structured.status ?? "(none)"} orderId=${structured.orderId ?? "(none)"} signedToken=${typeof token === "string" ? `yes (${token.length} chars)` : "no"}`,
+    `create_purchase_order (no token): http=${review.status} isError=${!!result.isError} resultStatus=${structured.status ?? "(none)"} orderId=${structured.orderId ?? "(none)"} signedToken=${typeof token === "string" ? `yes (${token.length} chars)` : "no"}`,
   );
-  check("create_order review issues a sealed token in _meta", typeof token === "string" && token.includes("."));
+  check("create_purchase_order review issues a sealed token in _meta", typeof token === "string" && token.includes("."));
   check(
-    "create_order review keeps the token out of model-visible content",
+    "create_purchase_order review keeps the token out of model-visible content",
     !JSON.stringify(structured).includes("confirmationToken"),
   );
 
   const forged = await mcp("tools/call", {
-    name: "create_order",
+    name: "create_purchase_order",
     arguments: {
       customerId: "cus-001",
       orderDate: new Date().toISOString().slice(0, 10),
@@ -305,9 +305,9 @@ if (process.env.STEP09_CHECK_ORDER_REVIEW === "1") {
   const forgedResult = forged.json?.result ?? {};
   const forgedError = forgedResult.structuredContent?.error;
   console.log(
-    `create_order (forged token): http=${forged.status} isError=${!!forgedResult.isError} error=${forgedError ?? "(none)"}`,
+    `create_purchase_order (forged token): http=${forged.status} isError=${!!forgedResult.isError} error=${forgedError ?? "(none)"}`,
   );
-  check("create_order refuses a forged token", forgedError === "CONFIRMATION_INVALID");
+  check("create_purchase_order refuses a forged token", forgedError === "CONFIRMATION_INVALID");
 }
 
 console.log(failures === 0 ? "ALL CHECKS PASSED" : `${failures} CHECK(S) FAILED`);

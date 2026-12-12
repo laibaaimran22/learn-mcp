@@ -58,8 +58,6 @@ import {
   INSERT_EVENT_OUTBOX_SQL,
   LIST_RECENT_EVENTS_SQL,
   LIST_STOCK_LEVELS_SQL,
-  UPSERT_STOCK_LEVEL_SQL,
-  INSERT_RECEIVING_LOG_SQL,
 } from "./sql";
 import { enforceWriteRateLimit, userStateStub } from "./user-state";
 import { checkUsage, getCompanyPlan, getUsage, createCheckoutSession, recordCheckoutSession } from "./billing";
@@ -1105,7 +1103,7 @@ export function registerBusinessTools(
   );
 
   // ---------------------------------------------------------------------------
-  // Inventory and purchasing additions (stock ledger + receiving workflow).
+  // Inventory and purchasing additions (stock ledger).
   // ---------------------------------------------------------------------------
 
   server.registerTool(
@@ -1134,81 +1132,6 @@ export function registerBusinessTools(
         });
       } catch (error) {
         return failureResult(error, "QUERY_FAILED", "The stock levels could not be read.");
-      }
-    },
-  );
-
-  server.registerTool(
-    "receive_stock",
-    {
-      description:
-        "WRITE OPERATION — records a receiving event: adds received quantity to a product's stock ledger and writes a receiving log row. Requires a valid confirmation token issued by the receiving form; nothing is saved without it.",
-
-      inputSchema: z.object({
-        productId: z.string().min(1).max(100).describe("An existing product of this company."),
-        quantity: z.number().int().min(1).max(100000).describe("Units received."),
-        supplierId: z.string().min(1).max(100).optional().describe("Supplier the stock came from."),
-        note: z.string().max(500).optional().describe("Optional note."),
-        confirmationToken: z
-          .string()
-          .min(1)
-          .max(4000)
-          .optional()
-          .describe("Issued by the receiving form after review. Never invent one."),
-      }),
-      outputSchema: z.object({
-        status: z.string(),
-        message: z.string(),
-        onHand: z.number().optional(),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false },
-      scopeChallenge: allowWriteOrAdminScope,
-    },
-    async ({ productId, quantity, supplierId, note, confirmationToken }, context) => {
-      const rate = await enforceWriteRateLimit(context);
-      if (!rate.allowed) return rateLimitError(rate.retryAfterMs);
-
-      const { tenant, error: tenantError } = tenantOrError(context, getAuthorizationContext);
-      if (tenantError) return tenantError;
-      const organizationId = tenant.orgId;
-      const database = createDatabaseClient(tenant.tier);
-
-      try {
-        const productRows = await forTenant(database, organizationId, (client) =>
-          client.query(PRODUCTS_BY_IDS_SQL, [organizationId, [productId]]),
-        );
-        if (productRows.length === 0) {
-          return toolError("PRODUCT_NOT_FOUND", "No product with that ID exists in this company.");
-        }
-
-        if (confirmationToken === undefined) {
-          return toolResult({
-            status: "confirmation_required",
-            message: "Review the receiving entry in the form and click Confirm. Nothing has been saved yet.",
-          });
-        }
-
-        const result = await forTenant(database, organizationId, async (client) => {
-          const inserted = await client.query(INSERT_RECEIVING_LOG_SQL, [
-            organizationId,
-            productId,
-            supplierId ?? null,
-            quantity,
-            tenant.userId,
-            note ?? null,
-          ]);
-          const updated = await client.query(UPSERT_STOCK_LEVEL_SQL, [organizationId, productId, quantity]);
-          const onHand = updated.length > 0 ? Number(updated[0].on_hand) : quantity;
-          return { onHand };
-        });
-
-        return toolResult({
-          status: "received",
-          message: `Received ${quantity} unit(s) of ${productId}.`,
-          onHand: result.onHand,
-        });
-      } catch (error) {
-        return failureResult(error, "RECEIVE_FAILED", "The receiving event could not be recorded.");
       }
     },
   );

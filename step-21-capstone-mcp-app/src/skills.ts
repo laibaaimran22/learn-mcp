@@ -37,7 +37,7 @@ function companyPlaybookSkillUri(orgId: string): string {
 // company settings at request time.
 const SHARED_SKILL_CONTENT = `---
 name: monthly-sales-review
-description: Prepare a monthly sales review for the authenticated company. Use when asked to review, summarize, or report on a month's sales. Orchestrates get_sales_summary, list_orders and get_company_settings to produce a narrative with recommendations.
+description: Prepare a monthly sales review for the authenticated company. Use when asked to review, summarize, or report on a month's sales. Orchestrates get_inventory_summary, list_purchase_orders and get_company_settings to produce a narrative with recommendations.
 ---
 
 # Monthly Sales Review
@@ -50,9 +50,9 @@ Use this skill when the user asks for a monthly sales review, a sales summary fo
 
 1. **Read company settings first.** Call \`get_company_settings\` to learn the company's currency, fiscal year start, and sales threshold. Use these to frame all numbers.
 
-2. **Get the sales summary.** Call \`get_sales_summary\` with \`groupBy: "month"\` for the requested period. If the user didn't specify dates, use the current month. Also call with \`groupBy: "product"\` and \`groupBy: "supplier"\` for the top 5 each.
+2. **Get the sales summary.** Call \`get_inventory_summary\` with \`groupBy: "month"\` for the requested period. If the user didn't specify dates, use the current month. Also call with \`groupBy: "product"\` and \`groupBy: "supplier"\` for the top 5 each.
 
-3. **Get recent orders.** Call \`list_orders\` with a date range matching the period, limit 25. Note the \`hasMore\` flag.
+3. **Get recent orders.** Call \`list_purchase_orders\` with a date range matching the period, limit 25. Note the \`hasMore\` flag.
 
 4. **Write the narrative.** Structure the review as:
    - **Headline**: One sentence on overall performance (total revenue, order count, trend vs. prior period if available).
@@ -61,7 +61,7 @@ Use this skill when the user asks for a monthly sales review, a sales summary fo
    - **Anomalies**: Any month-over-month change greater than 20%, or any order above the sales threshold.
    - **Recommendations**: 2-3 actionable suggestions based on the data.
 
-5. **Use widgets.** When available, the sales chart widget renders automatically from \`get_sales_summary\`. Reference it in your narrative.
+5. **Use widgets.** When available, the sales chart widget renders automatically from \`get_inventory_summary\`. Reference it in your narrative.
 
 ## Rules
 

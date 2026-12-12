@@ -84,7 +84,7 @@ try {
   // its real parameter count and its own savepoint, so one failure does not
   // abort the rest of the transaction (and hide the other results).
   const ARITY = {
-    list_orders: 8,
+    list_purchase_orders: 8,
     summary_by_month: 4,
     summary_by_product: 4,
     summary_by_customer: 4,

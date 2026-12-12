@@ -372,7 +372,7 @@ export interface ScopedStatement {
 /** Used by the query check: every one of these must filter by org_id. */
 export function tenantScopedStatements(): ScopedStatement[] {
   const statements: ScopedStatement[] = [
-    { name: "list_orders", sql: LIST_ORDERS_SQL },
+    { name: "list_purchase_orders", sql: LIST_ORDERS_SQL },
     { name: "summary_by_month", sql: SUMMARY_BY_MONTH_SQL },
     { name: "summary_by_product", sql: SUMMARY_BY_PRODUCT_SQL },
     { name: "summary_by_supplier", sql: SUMMARY_BY_SUPPLIER_SQL },
@@ -607,19 +607,4 @@ FROM public.stock_ledger
 WHERE org_id = $1 AND product_id = $2
 `;
 
-/** Stock ledger upsert: $1 org, $2 product id, $3 quantity delta. */
-export const UPSERT_STOCK_LEVEL_SQL = `
-INSERT INTO public.stock_ledger (org_id, product_id, on_hand, updated_at)
-VALUES ($1, $2, $3, now())
-ON CONFLICT (org_id, product_id) DO UPDATE
-  SET on_hand = public.stock_ledger.on_hand + EXCLUDED.on_hand,
-      updated_at = now()
-RETURNING on_hand
-`;
 
-/** Receiving log insert: $1 org, $2 product id, $3 supplier id, $4 quantity, $5 received by, $6 note. */
-export const INSERT_RECEIVING_LOG_SQL = `
-INSERT INTO public.receiving_log (org_id, product_id, supplier_id, quantity, received_by, note)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, received_at
-`;

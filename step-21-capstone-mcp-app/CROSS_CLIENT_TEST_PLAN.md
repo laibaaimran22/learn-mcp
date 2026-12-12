@@ -23,7 +23,6 @@ Capture screenshots as `claude.png` and `chatgpt.png` in the project root after 
 - [ ] `remove_member`
 - [ ] `find_products`
 - [ ] `list_stock_levels`
-- [ ] `receive_stock`
 - [ ] `add_to_draft`
 - [ ] `view_draft`
 - [ ] `clear_draft`

@@ -141,7 +141,7 @@ export async function checkSourceDirectory(sourceDirectory) {
             }
           }
 
-          if (readOnlyHint === false && !hasScopeChallenge && toolName !== "create_order") {
+          if (readOnlyHint === false && !hasScopeChallenge && toolName !== "create_purchase_order") {
             violations.push(
               `${file.name}: write tool "${toolName}" is missing a scopeChallenge (Rule 7)`,
             );

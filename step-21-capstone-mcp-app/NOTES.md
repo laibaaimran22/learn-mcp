@@ -25,11 +25,21 @@ Stockroom Inventory is a multi-tenant remote MCP server on Cloudflare Workers. S
 
 Core technologies used: Workers, tool design, Better Auth + D1, Neon + Hyperdrive + RLS, multi-tenancy, MCP Apps + generative UI, security hardening, tests, deploy, billing.
 
-Extras chosen: company settings cached in KV (fast, slightly stale), billing self-serve (plans per company), semantic search over supplier terms (pgvector). Left out: Durable Objects, Queues-driven bulk import (kept events only), Workflows/Tasks/Events beyond the outbox, SSO, enterprise dedicated DB — not needed for the first client; noted in CLIENT.md.
+Extras chosen: company settings cached in KV (fast, slightly stale), self-serve billing (plans per company in Stripe test mode, with the usage counter in a Durable Object), semantic search over supplier terms (pgvector), purchase-order drafts and write rate limits in Durable Objects, events through a Queue, an inventory report Workflow tracked with MCP Tasks, and the MCP Events extension. Not implemented: SSO, a dedicated database for an enterprise customer (the enterprise Hyperdrive binding points at the same shared database), bulk CSV import and recorded stock receipts (the stock ledger is read-only in this release) — not needed for the first client; noted in CLIENT.md.
 
 ## Evaluation
 
-25 realistic prompts from a stockroom worker and a manager (see evals/prompts.json). The automated `npm run evals` choice-only run needs `ANTHROPIC_API_KEY` and `EVAL_MCP_TOKEN` in `.dev.vars`; neither is configured in this fork, so the automated run was skipped (per the script's documented fallback). The manual pass in claude.ai and ChatGPT is complete. Results are recorded in the manual eval table below and in CROSS_CLIENT_TEST_PLAN.md. Screenshots claude.png and chatgpt.png are saved in the step folder; each shows three widgets (orders-table, order-form, kpi-card) in one chat. claude.png shows populated data (signed in as the org with 120 orders). chatgpt.png shows empty state (signed in as the org with 0 orders).
+31 realistic prompts from a stockroom worker and a manager (see evals/prompts.json). 30 of them are recorded in the table below with the tool each client picked. The one not recorded is `stock-levels` ("What is our current stock level for each product?"); no result was recorded for it in the manual pass. The automated `npm run evals` choice-only run needs `ANTHROPIC_API_KEY` and `EVAL_MCP_TOKEN` in `.dev.vars`; neither is configured in this fork, so the automated run was skipped (per the script's documented fallback). The manual pass in claude.ai and ChatGPT is complete. Results are recorded in the manual eval table below and in CROSS_CLIENT_TEST_PLAN.md. Screenshots claude.png, chatgpt.png and chatgpt2.png are saved in the step folder; each shows widgets in one chat. On 2026-12-12 both clients used the same company, the org with 120 orders. claude.png shows the orders table, the order form after a successful Confirm and the KPI card. chatgpt.png shows the order form after a successful Confirm, the confirmation summary and the sales chart. chatgpt2.png shows the sales chart and the KPI card in full.
+
+## Tests
+
+Run in `step-21-capstone-mcp-app` on 2026-12-12, with the working tree as it stands:
+
+- `npm test`: 24 test files passed, 183 tests passed, 0 failed, 0 skipped.
+- `npm run check:architecture`: passed 19 source files.
+- `./node_modules/.bin/tsc --noEmit`: no errors.
+
+The suite covers tool payloads, tenant isolation, the confirmation seal, injection, OAuth hardening, tasks and the widgets. Two things it does not cover are the tool names written inside the skill text and the link between each widget and a tool.
 
 ## Setup for a new client
 
@@ -73,9 +83,9 @@ Run each prompt in claude.ai and ChatGPT. Record the tool each client picked. Ma
 
 ChatGPT column filled from the user's pasted results (2026-12-10). Claude column filled from the user's pasted Claude transcript (2026-12-10); rows 8 and 10 show answer_inventory_question (wrong tool) because Claude picked the ad-hoc question tool instead of the summary tool. Row 9 shows get_inventory_summary (correct) after a description update.
 
-Cross-client test pass (2026-12-10): tools returned correct results in both Claude and ChatGPT. Widgets rendered in ChatGPT (orders-table 0 rows, sales-chart $0, task-status report generated). The order-form widget was not exercised because cus-002 is not a customer in the tested company. Tenant isolation with a second account verified in ChatGPT only (empty data, no leak); Claude not tested. The tested company (ID 1AgC55D9cUeji0p4jlnJeVW9gaEanqiW) had no orders or sales data, so empty states were shown; this differs from the 30-prompt eval which used an org with 120 orders.
+Cross-client test pass (2026-12-10, re-run on 2026-12-12 against the deployed build): tools returned correct results in both Claude and ChatGPT. Widgets rendered in ChatGPT (orders table with 25 rows, sales chart at 7,040, KPI card at 7,040) and in Claude (orders table, order form, KPI card at 5,120). No tool in this build links to the `task-status` widget, so it could not be checked in either client. The order-form widget was exercised in both clients, and the Confirm button saved an order each time: ord-c06fe44f in ChatGPT (3 units of prod-oil for cus-002, 1,920.00) and ord-0ad3cd5e in Claude. Tenant isolation with a second account verified in ChatGPT only (empty data, no leak); Claude not tested. The tested company has 120 seeded orders, the newest dated December 2025, so the December 2026 figures in the screenshots come from the orders created during the test.
 
-URLs and data: all three URLs (dev, staging, production) share the same D1 database and Neon branch, so data is identical across them. The difference is which company (org) you sign in as. Org 8OE2fZehxAfoXtRChYJss7rgyoOVtWHK has 120 orders (used for the eval and the populated screenshots). Org 1AgC55D9cUeji0p4jlnJeVW9gaEanqiW has 0 orders (used for the empty-state screenshots). The screenshots (claude.png, chatgpt.png) show three widgets each: orders-table, order-form and kpi-card. Claude screenshot shows populated data (signed in as the org with 120 orders); ChatGPT screenshot shows empty state (signed in as the org with 0 orders).
+URLs and data: all three URLs (dev, staging, production) share the same D1 database and Neon branch, so data is identical across them. The difference is which company (org) you sign in as. Org 8OE2fZehxAfoXtRChYJss7rgyoOVtWHK has 120 orders and is the org used for the eval and for both 2026-12-12 screenshots. Org 1AgC55D9cUeji0p4jlnJeVW9gaEanqiW has 0 orders; it was used only for the earlier empty-state test, and its picture is no longer in the folder. The pictures show: claude.png — orders table, order form with the success line, KPI card; chatgpt.png — order form with the success line, confirmation summary, sales chart; chatgpt2.png — sales chart and KPI card in full.
 
 | # | Prompt | Expected tool | Claude picked | ChatGPT picked |
 |---|--------|---------------|---------------|----------------|
@@ -109,3 +119,4 @@ URLs and data: all three URLs (dev, staging, production) share the same D1 datab
 | 28 | What is our monthly sales threshold set to? | get_company_settings | get_company_settings | get_company_settings |
 | 29 | Set our monthly sales threshold to 50000. | update_company_settings | update_company_settings | update_company_settings |
 | 30 | Invite hamza@example.com to my company as a member. | invite_member | invite_member | invite_member |
+| 31 | What is our current stock level for each product? | list_stock_levels | list_stock_levels (no records) | list_stock_levels (no records) |

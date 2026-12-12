@@ -117,7 +117,7 @@ function OrderForm() {
     setStatusType("loading");
     try {
       const result = await app.callServerTool({
-        name: "create_order",
+        name: "create_purchase_order",
         arguments: {
           customerId: customerId.trim(),
           orderDate,
@@ -171,7 +171,7 @@ function OrderForm() {
     setStatusType("loading");
     try {
       const result = await app.callServerTool({
-        name: "create_order",
+        name: "create_purchase_order",
         arguments: {
           customerId: pending.customerId,
           orderDate: pending.orderDate,

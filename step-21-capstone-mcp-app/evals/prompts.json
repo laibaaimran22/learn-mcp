@@ -133,13 +133,6 @@
     "widget": null
   },
   {
-    "id": "stock-receive",
-    "prompt": "Receive 10 units of prod-clean from sup-002.",
-    "expectedTool": "receive_stock",
-    "expectedArgs": { "productId": "prod-clean", "quantity": 10 },
-    "widget": null
-  },
-  {
     "id": "order-draft-add",
     "prompt": "Add 3 units of prod-paper to my draft order.",
     "expectedTool": "add_to_draft",
