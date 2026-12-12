@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
@@ -622,7 +622,7 @@ function getAuthorizationContext(context: unknown): AuthorizationContext {
 export function createServer(options?: { createDatabase?: (tier: "shared" | "enterprise") => TenantDatabase; workflow?: any }) {
   const dbFactory = options?.createDatabase ?? createDatabase;
   const workflowBinding = options && "workflow" in options ? options.workflow : env.GENERATE_SALES_REPORT;
-  const server = new McpServer({ name: "learn-mcp-step-19", version: "1.0.0" });
+  const server = new McpServer({ name: "learn-mcp-step-19", version: "1.0.0" }, { supportedProtocolVersions: SUPPORTED_PROTOCOL_VERSIONS });
 
   server.registerTool(
     "list_company_members",
