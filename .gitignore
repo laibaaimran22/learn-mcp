@@ -4,7 +4,8 @@ dist/
 coverage/
 *.log
 
-# Cloudflare Wrangler local state
+# Cloudflare CLI (cf) build output and generated types, and local runtime state
+.cloudflare/
 .wrangler/
 widgets-built/
 
@@ -18,3 +19,6 @@ widgets-built/
 
 # OS and editor clutter
 .DS_Store
+
+# Hyperdrive request with a database password (docs/cloudflare-cli-with-your-agent.md)
+hyperdrive.json
